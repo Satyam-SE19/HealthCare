@@ -1,0 +1,84 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}My Appointments & OPD Tokens - Swasthya Setu{% endblock %}
+
+{% block content %}
+<div class="max-w-6xl mx-auto px-4 py-8">
+    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-8">
+        <div>
+            <h1 class="text-2xl font-black text-slate-900">My Appointments & OPD Tokens</h1>
+            <p class="text-xs text-slate-500">Track your live position in queue and join tele-consultations.</p>
+        </div>
+        <a href="{% url 'appointments:book_appointment' %}" class="inline-flex items-center bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold px-4 py-2.5 rounded-xl shadow transition">
+            <i class="fa-solid fa-plus mr-1.5"></i> Book New Appointment
+        </a>
+    </div>
+
+    {% if appointments %}
+        <div class="space-y-4">
+            {% for appt in appointments %}
+                <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm hover:shadow-md transition">
+                    <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+                        <div class="space-y-1">
+                            <div class="flex items-center space-x-2">
+                                <span class="text-xs font-mono font-black px-2.5 py-0.5 rounded-md bg-teal-100 text-teal-800">
+                                    Token: {{ appt.token_number }}
+                                </span>
+                                <span class="text-xs font-bold px-2 py-0.5 rounded-full 
+                                    {% if appt.status == 'COMPLETED' %}bg-slate-100 text-slate-700
+                                    {% elif appt.status == 'IN_PROGRESS' %}bg-amber-100 text-amber-800 animate-pulse
+                                    {% elif appt.status == 'CONFIRMED' %}bg-emerald-100 text-emerald-800
+                                    {% else %}bg-red-100 text-red-800{% endif %}">
+                                    {{ appt.get_status_display }}
+                                </span>
+                                <span class="text-xs font-medium text-slate-400">
+                                    {{ appt.get_consultation_type_display }}
+                                </span>
+                            </div>
+
+                            <h3 class="text-base font-bold text-slate-900 mt-2">
+                                Dr. {{ appt.doctor.user.get_full_name }} • <span class="text-xs font-normal text-slate-500">{{ appt.doctor.get_specialization_display }}</span>
+                            </h3>
+                            <p class="text-xs text-slate-600">
+                                <i class="fa-solid fa-hospital text-teal-600 mr-1"></i> {{ appt.doctor.hospital_name }} • 
+                                <i class="fa-regular fa-calendar ml-2 mr-1"></i> {{ appt.appointment_date|date:"D, d M Y" }}
+                            </p>
+                            <p class="text-xs text-slate-500 mt-1 italic">
+                                Symptoms: "{{ appt.symptoms|truncatechars:80 }}"
+                            </p>
+                        </div>
+
+                        <div class="flex items-center space-x-3 w-full md:w-auto">
+                            <a href="{% url 'appointments:appointment_detail' appt.token_number %}" class="flex-1 md:flex-initial inline-flex items-center justify-center bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold px-4 py-2.5 rounded-xl transition">
+                                <i class="fa-solid fa-list-ol mr-1.5"></i> Track Queue
+                            </a>
+
+                            {% if appt.consultation_type == 'TELEMEDICINE' and appt.teleconsult_room and appt.status != 'CANCELLED' %}
+                                <a href="{% url 'telemedicine:join_consultation' appt.teleconsult_room.room_id %}" class="flex-1 md:flex-initial inline-flex items-center justify-center bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black px-4 py-2.5 rounded-xl shadow transition">
+                                    <i class="fa-solid fa-video mr-1.5"></i> Video Call
+                                </a>
+                            {% endif %}
+
+                            {% if appt.prescription %}
+                                <a href="{% url 'records:prescription_detail' appt.prescription.id %}" class="flex-1 md:flex-initial inline-flex items-center justify-center bg-teal-50 text-teal-800 border border-teal-200 text-xs font-bold px-4 py-2.5 rounded-xl transition">
+                                    <i class="fa-solid fa-prescription mr-1.5"></i> Prescription
+                                </a>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+    {% else %}
+        <div class="bg-white rounded-2xl p-12 text-center border border-slate-200 text-slate-400">
+            <i class="fa-regular fa-calendar-xmark text-4xl mb-3 text-slate-300"></i>
+            <h3 class="text-base font-bold text-slate-700">No appointments scheduled</h3>
+            <p class="text-xs text-slate-500 mt-1 mb-4">Book an OPD token or video consultation with a medical officer.</p>
+            <a href="{% url 'appointments:book_appointment' %}" class="inline-flex items-center bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold px-4 py-2.5 rounded-xl shadow transition">
+                Book First Appointment
+            </a>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

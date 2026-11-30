@@ -1,0 +1,162 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Diabetes Risk Screener - Swasthya Setu AI{% endblock %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto px-4 py-10">
+    <div class="mb-8">
+        <a href="{% url 'ai_engine:portal' %}" class="text-xs font-bold text-teal-700 hover:underline flex items-center mb-2">
+            <i class="fa-solid fa-arrow-left mr-1.5"></i> All AI Screening Tools
+        </a>
+        <h1 class="text-3xl font-black text-slate-900">Diabetes Mellitus Early Risk Predictor</h1>
+        <p class="text-xs sm:text-sm text-slate-500 mt-1">
+            Predicts the probability of pre-diabetes or diabetes based on clinical and lifestyle parameters.
+        </p>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+        <!-- Input Form -->
+        <div class="lg:col-span-6 bg-white rounded-3xl p-6 sm:p-8 border border-slate-200 shadow-xl">
+            <form method="post" class="space-y-4">
+                {% csrf_token %}
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Age (Years) *</label>
+                    <input type="number" name="age" value="48" min="15" max="100" required
+                           class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs focus:ring-2 focus:ring-teal-600">
+                </div>
+
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 uppercase mb-1">BMI (Body Mass Index) *</label>
+                        <input type="number" step="0.1" name="bmi" value="27.4" required
+                               class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs focus:ring-2 focus:ring-teal-600">
+                        <span class="text-[10px] text-slate-400">Normal Indian range: 18.5 - 23.0</span>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Fasting Glucose (mg/dL) *</label>
+                        <input type="number" name="glucose" value="135" required
+                               class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs focus:ring-2 focus:ring-teal-600">
+                        <span class="text-[10px] text-slate-400">Normal fasting: &lt;100 mg/dL</span>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Systolic Blood Pressure (mmHg) *</label>
+                    <input type="number" name="bp" value="138" required
+                           class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs focus:ring-2 focus:ring-teal-600">
+                </div>
+
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Family History of Diabetes</label>
+                        <select name="family_history" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs">
+                            <option value="1">Yes (Parent / Sibling)</option>
+                            <option value="0">No Family History</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Physical Activity</label>
+                        <select name="activity" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs">
+                            <option value="0">Sedentary (No exercise)</option>
+                            <option value="1" selected>Moderate (Walking)</option>
+                            <option value="2">Active (Daily workout)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Frequent Urination or Excessive Thirst?</label>
+                    <select name="frequent_urination" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs">
+                        <option value="1">Yes (Polyuria / Polydipsia present)</option>
+                        <option value="0">No</option>
+                    </select>
+                </div>
+
+                <button type="submit" class="w-full py-3.5 bg-teal-700 hover:bg-teal-800 text-white font-black rounded-xl shadow-lg transition text-xs uppercase tracking-wider">
+                    Analyze Diabetes Risk Probability
+                </button>
+            </form>
+        </div>
+
+        <!-- Result Box -->
+        <div class="lg:col-span-6">
+            {% if result %}
+                <div class="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200 shadow-xl space-y-6">
+                    <div class="flex items-center justify-between pb-4 border-b border-slate-200">
+                        <div>
+                            <span class="text-[10px] font-bold text-slate-400 uppercase tracking-widest">AI Assessment Output</span>
+                            <h3 class="text-xl font-black text-slate-900">Clinical Screening Result</h3>
+                        </div>
+                        <span class="text-xs font-black px-3 py-1 rounded-full uppercase
+                            {% if result.risk_level == 'HIGH' %}bg-red-100 text-red-800
+                            {% elif result.risk_level == 'MODERATE' %}bg-amber-100 text-amber-800
+                            {% else %}bg-emerald-100 text-emerald-800{% endif %}">
+                            {{ result.risk_level }} RISK
+                        </span>
+                    </div>
+
+                    <!-- Risk Meter -->
+                    <div class="text-center p-6 rounded-2xl 
+                        {% if result.risk_level == 'HIGH' %}bg-red-50 border border-red-200
+                        {% elif result.risk_level == 'MODERATE' %}bg-amber-50 border border-amber-200
+                        {% else %}bg-emerald-50 border border-emerald-200{% endif %}">
+                        <span class="text-xs font-bold text-slate-500 uppercase tracking-widest block">Calculated Risk Probability</span>
+                        <span class="text-5xl font-black my-2 block
+                            {% if result.risk_level == 'HIGH' %}text-red-700
+                            {% elif result.risk_level == 'MODERATE' %}text-amber-700
+                            {% else %}text-emerald-700{% endif %}">
+                            {{ result.risk_score }}%
+                        </span>
+                        <p class="text-xs text-slate-600 max-w-sm mx-auto font-medium">
+                            {{ result.recommendation }}
+                        </p>
+                    </div>
+
+                    <!-- Contributing Factors -->
+                    {% if result.contributing_factors %}
+                        <div>
+                            <h4 class="text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">Key Contributing Factors Identified:</h4>
+                            <ul class="space-y-1.5 text-xs text-slate-600">
+                                {% for factor in result.contributing_factors %}
+                                    <li class="flex items-start">
+                                        <i class="fa-solid fa-triangle-exclamation text-amber-500 mr-2 mt-0.5"></i>
+                                        <span>{{ factor }}</span>
+                                    </li>
+                                {% endfor %}
+                            </ul>
+                        </div>
+                    {% endif %}
+
+                    <!-- Recommended Specialist & Jan Aushadhi Tip -->
+                    <div class="p-4 bg-teal-50 rounded-2xl border border-teal-200 text-xs space-y-2">
+                        <div class="flex items-center justify-between">
+                            <span class="text-slate-500">Recommended Specialist:</span>
+                            <strong class="text-teal-900">{{ result.specialist }}</strong>
+                        </div>
+                        <div class="pt-2 border-t border-teal-200/60 text-teal-800">
+                            <strong><i class="fa-solid fa-pills text-teal-600 mr-1"></i> Jan Aushadhi Affordable Care:</strong>
+                            If prescribed, generic Metformin SR 500mg costs only <strong>₹8.50 for 10 tablets</strong> at Jan Aushadhi Kendras (saving ~82% vs branded Glycomet ₹48).
+                        </div>
+                    </div>
+
+                    <a href="{% url 'appointments:book_appointment' %}" class="w-full inline-flex items-center justify-center bg-teal-700 hover:bg-teal-800 text-white font-bold text-xs py-3 rounded-xl shadow transition">
+                        <i class="fa-solid fa-calendar-check mr-2"></i> Book Doctor OPD / Teleconsultation
+                    </a>
+                </div>
+            {% else %}
+                <div class="bg-white rounded-3xl p-8 border border-slate-200 shadow-sm text-center text-slate-400 space-y-3">
+                    <div class="w-16 h-16 rounded-2xl bg-teal-50 text-teal-600 flex items-center justify-center text-2xl mx-auto">
+                        <i class="fa-solid fa-chart-pie"></i>
+                    </div>
+                    <h3 class="text-base font-bold text-slate-800">No Assessment Run Yet</h3>
+                    <p class="text-xs text-slate-500 max-w-sm mx-auto">
+                        Fill in your clinical parameters on the left and click "Analyze Diabetes Risk Probability" to generate your comprehensive risk analysis.
+                    </p>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

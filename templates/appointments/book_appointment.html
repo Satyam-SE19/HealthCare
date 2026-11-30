@@ -1,0 +1,102 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Book Doctor Appointment / OPD Token - Swasthya Setu{% endblock %}
+
+{% block content %}
+<div class="max-w-5xl mx-auto px-4 py-8">
+    <div class="mb-8">
+        <span class="text-xs font-bold text-teal-700 bg-teal-100 px-3 py-1 rounded-full uppercase">Queue Elimination Initiative</span>
+        <h1 class="text-3xl font-black text-slate-900 mt-2">Book Doctor OPD Slot or Remote Tele-Consultation</h1>
+        <p class="text-xs sm:text-sm text-slate-500 mt-1">
+            Skip hospital lines by reserving your digital queue token in advance. Free for Ayushman Bharat & Government hospital patients.
+        </p>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+        <!-- Left: Booking Form -->
+        <div class="lg:col-span-7 bg-white rounded-2xl p-6 sm:p-8 border border-slate-200 shadow-xl">
+            <h2 class="text-lg font-bold text-slate-900 mb-6 flex items-center">
+                <i class="fa-solid fa-calendar-plus text-teal-600 mr-2"></i> Appointment Details
+            </h2>
+
+            <form method="post" class="space-y-6">
+                {% csrf_token %}
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Select Doctor / Medical Specialist *</label>
+                    {{ form.doctor }}
+                    <p class="text-[11px] text-slate-400 mt-1">Select government medical officer or district specialist</p>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Appointment Date *</label>
+                        {{ form.appointment_date }}
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Consultation Mode *</label>
+                        {{ form.consultation_type }}
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Symptoms & Chief Complaints *</label>
+                    {{ form.symptoms }}
+                    <p class="text-[11px] text-slate-400 mt-1">Describe symptoms (e.g. fever, breathing issue, chest pain, diabetes check)</p>
+                </div>
+
+                <!-- Free Care Notice -->
+                <div class="p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-900 flex items-center space-x-3">
+                    <i class="fa-solid fa-circle-check text-emerald-600 text-xl shrink-0"></i>
+                    <div>
+                        <strong class="block font-bold">100% Free Government Healthcare</strong>
+                        <span>Consultation at Government Hospitals & PHCs is ₹0 under National Health Mission and Ayushman Bharat PM-JAY.</span>
+                    </div>
+                </div>
+
+                <button type="submit" class="w-full py-3.5 bg-teal-700 hover:bg-teal-800 text-white font-black rounded-xl shadow-lg transition text-sm">
+                    Confirm Booking & Generate OPD Token Number
+                </button>
+            </form>
+        </div>
+
+        <!-- Right: Doctors Directory Showcase -->
+        <div class="lg:col-span-5 space-y-4">
+            <h3 class="text-sm font-bold text-slate-900 uppercase tracking-wider">Available Doctors Today</h3>
+            
+            {% for doc in doctors %}
+                <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm hover:border-teal-500 transition">
+                    <div class="flex items-start justify-between">
+                        <div>
+                            <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-teal-100 text-teal-800">
+                                {{ doc.get_specialization_display }}
+                            </span>
+                            <h4 class="text-sm font-bold text-slate-900 mt-1">Dr. {{ doc.user.get_full_name }}</h4>
+                            <p class="text-xs text-slate-500">{{ doc.qualification }} • {{ doc.experience_years }} yrs exp</p>
+                            <p class="text-xs text-slate-600 font-medium mt-1">
+                                <i class="fa-solid fa-hospital text-teal-600 mr-1"></i> {{ doc.hospital_name }}
+                            </p>
+                        </div>
+
+                        <div class="text-right">
+                            <span class="text-xs font-black text-emerald-700 block">
+                                {% if doc.consultation_fee == 0 %}FREE{% else %}₹{{ doc.consultation_fee }}{% endif %}
+                            </span>
+                            <a href="{% url 'telemedicine:start_instant_call' doc.id %}" class="text-[10px] font-bold text-white bg-teal-600 hover:bg-teal-700 px-2 py-1 rounded-lg mt-1 inline-flex items-center shadow-sm transition">
+                                <i class="fa-solid fa-video mr-1 text-emerald-300"></i> Video Call
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+
+<script>
+    document.querySelectorAll('input:not([type="checkbox"]):not([type="radio"]), select, textarea').forEach(el => {
+        el.className = 'w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs focus:outline-none focus:ring-2 focus:ring-teal-600 focus:border-transparent';
+    });
+</script>
+{% endblock %}

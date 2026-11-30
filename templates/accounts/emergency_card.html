@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EMERGENCY MEDICAL DATA - {{ user_obj.get_full_name|upper }}</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800;900&display=swap');
+        body { font-family: 'Plus Jakarta Sans', sans-serif; }
+    </style>
+</head>
+<body class="bg-slate-100 min-h-screen text-slate-800 p-3 sm:p-6 flex flex-col justify-center items-center">
+
+    <div class="max-w-xl w-full bg-white rounded-3xl shadow-2xl overflow-hidden border-2 border-red-500">
+        <!-- Emergency Alert Banner -->
+        <div class="bg-red-600 text-white p-5 text-center relative overflow-hidden">
+            <div class="absolute -right-6 -top-6 text-red-500/30 text-8xl">
+                <i class="fa-solid fa-truck-medical"></i>
+            </div>
+            <div class="relative z-10">
+                <span class="inline-block bg-white text-red-700 text-[11px] font-black tracking-widest px-3 py-1 rounded-full uppercase mb-2 animate-pulse">
+                    <i class="fa-solid fa-triangle-exclamation mr-1"></i> Critical Lifesaver Medical Profile
+                </span>
+                <h1 class="text-2xl sm:text-3xl font-black uppercase tracking-tight">Emergency Information</h1>
+                <p class="text-xs text-red-100 mt-1">Swasthya Setu National Emergency Response Network</p>
+            </div>
+        </div>
+
+        <div class="p-6 space-y-6">
+            <!-- Patient Name & Blood Group Block -->
+            <div class="flex items-center justify-between pb-6 border-b border-slate-200">
+                <div>
+                    <span class="text-xs font-bold text-slate-400 uppercase tracking-wider">Patient Name</span>
+                    <h2 class="text-2xl font-black text-slate-900">{{ user_obj.get_full_name|default:user_obj.username }}</h2>
+                    <p class="text-xs text-slate-500 mt-0.5">
+                        Gender: <strong class="text-slate-700">{{ patient.get_gender_display }}</strong> | 
+                        Age: <strong class="text-slate-700">{{ patient.date_of_birth|timesince }}</strong> | 
+                        ABHA: <strong class="text-slate-700 font-mono">{{ patient.abha_id|default:"Unlinked" }}</strong>
+                    </p>
+                </div>
+
+                <!-- Blood Group Hero Badge -->
+                <div class="bg-red-50 border-2 border-red-500 rounded-2xl p-4 text-center shrink-0 min-w-[90px] shadow-sm">
+                    <span class="text-[10px] font-bold text-red-600 uppercase block">Blood Group</span>
+                    <span class="text-3xl font-black text-red-700 block leading-tight">{{ patient.blood_group }}</span>
+                </div>
+            </div>
+
+            <!-- Red Flag 1: Drug & Food Allergies -->
+            <div class="p-4 rounded-2xl bg-amber-50 border-2 border-amber-400">
+                <div class="flex items-center space-x-2 text-amber-900 font-black text-sm uppercase tracking-wide mb-1">
+                    <i class="fa-solid fa-shield-virus text-amber-600 text-lg"></i>
+                    <span>Known Drug & Substance Allergies</span>
+                </div>
+                <p class="text-sm font-bold text-amber-950 mt-1 pl-6">
+                    {% if patient.allergies %}
+                        <span class="bg-amber-200 text-amber-900 px-2 py-0.5 rounded mr-1">DO NOT ADMINISTER:</span> 
+                        {{ patient.allergies }}
+                    {% else %}
+                        <span class="text-slate-500 italic font-normal">No major allergies documented by patient.</span>
+                    {% endif %}
+                </p>
+            </div>
+
+            <!-- Red Flag 2: Chronic Diseases & Current Medications -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200">
+                    <span class="text-xs font-bold text-slate-500 uppercase tracking-wider block mb-1">
+                        <i class="fa-solid fa-heart-pulse text-red-500 mr-1"></i> Chronic Illnesses
+                    </span>
+                    <p class="text-xs font-bold text-slate-900">
+                        {{ patient.chronic_conditions|default:"None documented" }}
+                    </p>
+                </div>
+
+                <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200">
+                    <span class="text-xs font-bold text-slate-500 uppercase tracking-wider block mb-1">
+                        <i class="fa-solid fa-pills text-teal-600 mr-1"></i> Daily Medications
+                    </span>
+                    <p class="text-xs font-bold text-slate-900">
+                        {{ patient.ongoing_medications|default:"None documented" }}
+                    </p>
+                </div>
+            </div>
+
+            <!-- Emergency Contacts & 1-Touch Call -->
+            <div class="space-y-3">
+                <span class="text-xs font-bold text-slate-400 uppercase tracking-wider block">Emergency Contacts (Immediate Call)</span>
+                
+                {% if patient.emergency_contact_phone %}
+                    <a href="tel:{{ patient.emergency_contact_phone }}" class="w-full flex items-center justify-between p-4 bg-emerald-600 hover:bg-emerald-700 text-white rounded-2xl shadow-md transition font-bold text-sm">
+                        <div class="flex items-center space-x-3">
+                            <span class="w-10 h-10 rounded-xl bg-white/20 flex items-center justify-center text-lg">
+                                <i class="fa-solid fa-phone"></i>
+                            </span>
+                            <div class="text-left">
+                                <span class="block text-xs text-emerald-100">{{ patient.emergency_contact_relation|default:"Family / Relative" }}</span>
+                                <span class="text-base font-black">{{ patient.emergency_contact_name }}</span>
+                            </div>
+                        </div>
+                        <span class="font-mono bg-white/20 px-3 py-1.5 rounded-lg text-xs tracking-wider">
+                            Call {{ patient.emergency_contact_phone }} →
+                        </span>
+                    </a>
+                {% endif %}
+
+                <!-- 108 Emergency Ambulance Button -->
+                <a href="tel:108" class="w-full flex items-center justify-between p-4 bg-red-600 hover:bg-red-700 text-white rounded-2xl shadow-md transition font-bold text-sm">
+                    <div class="flex items-center space-x-3">
+                        <span class="w-10 h-10 rounded-xl bg-white/20 flex items-center justify-center text-lg">
+                            <i class="fa-solid fa-truck-medical"></i>
+                        </span>
+                        <div class="text-left">
+                            <span class="block text-xs text-red-100">National Ambulance Response</span>
+                            <span class="text-base font-black">Call 108 (Free Emergency Helpline)</span>
+                        </div>
+                    </div>
+                    <span class="font-mono bg-white/20 px-3 py-1.5 rounded-lg text-xs tracking-wider">
+                        Toll-Free →
+                    </span>
+                </a>
+            </div>
+
+            <!-- Home Address & Hospital Eligibility -->
+            <div class="pt-4 border-t border-slate-200 text-xs text-slate-600 space-y-1">
+                <p><strong>Residential Address:</strong> {{ patient.address }}, {{ patient.village_or_city }}, {{ patient.district }}, {{ patient.state }} - {{ patient.pincode }}</p>
+                {% if patient.has_ayushman_bharat_card %}
+                    <p class="text-emerald-700 font-bold"><i class="fa-solid fa-check-circle mr-1"></i> Patient is covered under Ayushman Bharat PM-JAY (Golden Card: {{ patient.ayushman_card_number|default:"Verified" }})</p>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="bg-slate-50 p-4 border-t border-slate-200 text-center text-xs text-slate-500">
+            Swasthya Setu Unified Digital Health Infrastructure • Protected Under ABDM Guidelines
+        </div>
+    </div>
+
+</body>
+</html>

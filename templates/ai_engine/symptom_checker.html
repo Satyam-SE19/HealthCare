@@ -1,0 +1,141 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}AI Symptom Checker & Emergency Triage - Swasthya Setu{% endblock %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto px-4 py-10">
+    <div class="mb-8">
+        <a href="{% url 'ai_engine:portal' %}" class="text-xs font-bold text-teal-700 hover:underline flex items-center mb-2">
+            <i class="fa-solid fa-arrow-left mr-1.5"></i> All AI Screening Tools
+        </a>
+        <h1 class="text-3xl font-black text-slate-900">AI Symptom Checker & Clinical Triage</h1>
+        <p class="text-xs sm:text-sm text-slate-500 mt-1">
+            Identifies emergency red flags, guides when to visit the PHC, and recommends affordable OTC generic relief.
+        </p>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+        <div class="lg:col-span-6 bg-white rounded-3xl p-6 sm:p-8 border border-slate-200 shadow-xl">
+            <form method="post" class="space-y-6">
+                {% csrf_token %}
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 uppercase mb-3">Select All Current Symptoms *</label>
+                    <div class="grid grid-cols-2 gap-2 text-xs">
+                        <label class="flex items-center space-x-2 p-2 rounded-lg bg-slate-50 border border-slate-200 cursor-pointer hover:bg-teal-50">
+                            <input type="checkbox" name="symptoms" value="fever" checked class="w-4 h-4 text-teal-600 rounded">
+                            <span>High Fever / Chills</span>
+                        </label>
+                        <label class="flex items-center space-x-2 p-2 rounded-lg bg-slate-50 border border-slate-200 cursor-pointer hover:bg-teal-50">
+                            <input type="checkbox" name="symptoms" value="cough" checked class="w-4 h-4 text-teal-600 rounded">
+                            <span>Cough / Sore Throat</span>
+                        </label>
+                        <label class="flex items-center space-x-2 p-2 rounded-lg bg-slate-50 border border-slate-200 cursor-pointer hover:bg-teal-50">
+                            <input type="checkbox" name="symptoms" value="chest pain" class="w-4 h-4 text-red-600 rounded">
+                            <span class="text-red-700 font-bold">Chest Pain / Heaviness</span>
+                        </label>
+                        <label class="flex items-center space-x-2 p-2 rounded-lg bg-slate-50 border border-slate-200 cursor-pointer hover:bg-teal-50">
+                            <input type="checkbox" name="symptoms" value="severe breathlessness" class="w-4 h-4 text-red-600 rounded">
+                            <span class="text-red-700 font-bold">Severe Breathlessness</span>
+                        </label>
+                        <label class="flex items-center space-x-2 p-2 rounded-lg bg-slate-50 border border-slate-200 cursor-pointer hover:bg-teal-50">
+                            <input type="checkbox" name="symptoms" value="loose motion" class="w-4 h-4 text-teal-600 rounded">
+                            <span>Diarrhea / Loose Motion</span>
+                        </label>
+                        <label class="flex items-center space-x-2 p-2 rounded-lg bg-slate-50 border border-slate-200 cursor-pointer hover:bg-teal-50">
+                            <input type="checkbox" name="symptoms" value="vomiting" class="w-4 h-4 text-teal-600 rounded">
+                            <span>Vomiting / Nausea</span>
+                        </label>
+                        <label class="flex items-center space-x-2 p-2 rounded-lg bg-slate-50 border border-slate-200 cursor-pointer hover:bg-teal-50">
+                            <input type="checkbox" name="symptoms" value="body ache" class="w-4 h-4 text-teal-600 rounded">
+                            <span>Severe Body Ache</span>
+                        </label>
+                        <label class="flex items-center space-x-2 p-2 rounded-lg bg-slate-50 border border-slate-200 cursor-pointer hover:bg-teal-50">
+                            <input type="checkbox" name="symptoms" value="acidity" class="w-4 h-4 text-teal-600 rounded">
+                            <span>Burning Acidity / GERD</span>
+                        </label>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Duration (Days)</label>
+                        <input type="number" name="duration" value="3" min="1" max="60" required
+                               class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Has High Fever?</label>
+                        <select name="has_fever" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs">
+                            <option value="1" selected>Yes, &gt;100°F</option>
+                            <option value="0">No Fever</option>
+                        </select>
+                    </div>
+                </div>
+
+                <button type="submit" class="w-full py-3.5 bg-blue-600 hover:bg-blue-700 text-white font-black rounded-xl shadow-lg transition text-xs uppercase tracking-wider">
+                    Check Symptoms & Clinical Urgency
+                </button>
+            </form>
+        </div>
+
+        <!-- Result Box -->
+        <div class="lg:col-span-6">
+            {% if result %}
+                <div class="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200 shadow-xl space-y-6">
+                    <div class="flex items-center justify-between pb-4 border-b border-slate-200">
+                        <div>
+                            <span class="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Triage Engine</span>
+                            <h3 class="text-xl font-black text-slate-900">{{ result.urgency }}</h3>
+                        </div>
+                        <span class="text-xs font-black px-3 py-1 rounded-full uppercase
+                            {% if result.risk_level == 'HIGH' %}bg-red-100 text-red-800 animate-pulse
+                            {% elif result.risk_level == 'MODERATE' %}bg-amber-100 text-amber-800
+                            {% else %}bg-emerald-100 text-emerald-800{% endif %}">
+                            {{ result.risk_level }} URGENCY
+                        </span>
+                    </div>
+
+                    <div class="p-4 rounded-2xl 
+                        {% if result.risk_level == 'HIGH' %}bg-red-50 border border-red-200 text-red-950
+                        {% elif result.risk_level == 'MODERATE' %}bg-amber-50 border border-amber-200 text-amber-950
+                        {% else %}bg-emerald-50 border border-emerald-200 text-emerald-950{% endif %} text-xs space-y-2">
+                        <strong class="font-bold block">Medical Guidance:</strong>
+                        <p class="leading-relaxed">{{ result.recommendation }}</p>
+                    </div>
+
+                    <!-- OTC Jan Aushadhi Advice -->
+                    {% if result.otc_advice %}
+                        <div class="p-4 bg-teal-50 rounded-2xl border border-teal-200 text-xs space-y-1 text-teal-950">
+                            <strong class="text-teal-900 block font-bold">
+                                <i class="fa-solid fa-pills text-teal-600 mr-1"></i> Recommended Jan Aushadhi Generic Remedy:
+                            </strong>
+                            <p class="text-teal-800">{{ result.otc_advice }}</p>
+                        </div>
+                    {% endif %}
+
+                    {% if result.risk_level == 'HIGH' %}
+                        <a href="tel:108" class="w-full inline-flex items-center justify-center bg-red-600 hover:bg-red-700 text-white font-black text-xs py-3.5 rounded-xl shadow-lg transition">
+                            <i class="fa-solid fa-phone-volume mr-2"></i> Call Emergency 108 (Free Ambulance)
+                        </a>
+                    {% else %}
+                        <a href="{% url 'appointments:book_appointment' %}" class="w-full inline-flex items-center justify-center bg-teal-700 hover:bg-teal-800 text-white font-bold text-xs py-3 rounded-xl shadow transition">
+                            Book Free Government Doctor Appointment
+                        </a>
+                    {% endif %}
+                </div>
+            {% else %}
+                <div class="bg-white rounded-3xl p-8 border border-slate-200 shadow-sm text-center text-slate-400 space-y-3">
+                    <div class="w-16 h-16 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center text-2xl mx-auto">
+                        <i class="fa-solid fa-stethoscope"></i>
+                    </div>
+                    <h3 class="text-base font-bold text-slate-800">Select Symptoms to Check</h3>
+                    <p class="text-xs text-slate-500 max-w-sm mx-auto">
+                        Check off any complaints you or a family member are experiencing to receive instant triage.
+                    </p>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

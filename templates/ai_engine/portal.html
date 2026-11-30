@@ -1,0 +1,131 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}AI Health Screening & Risk Predictor Hub - Swasthya Setu{% endblock %}
+
+{% block content %}
+<div class="max-w-6xl mx-auto px-4 py-10">
+    <div class="text-center max-w-3xl mx-auto mb-12">
+        <span class="text-xs font-bold text-amber-800 bg-amber-100 px-3 py-1 rounded-full uppercase tracking-wider">
+            <i class="fa-solid fa-wand-magic-sparkles mr-1 text-amber-600"></i> Machine Learning Clinical Screening
+        </span>
+        <h1 class="text-3xl sm:text-4xl font-black text-slate-900 mt-3">Early Detection Prevents Emergencies</h1>
+        <p class="text-slate-500 text-sm mt-2">
+            Clinically calibrated algorithms trained on ICMR and Indian demographic risk standards. Free, instant, and accessible from any village or mobile phone.
+        </p>
+    </div>
+
+    <!-- 4 Feature Cards -->
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-12">
+        <!-- 1. Diabetes -->
+        <div class="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200 shadow-md hover:shadow-xl transition flex flex-col justify-between">
+            <div>
+                <div class="w-12 h-12 rounded-2xl bg-teal-100 text-teal-700 flex items-center justify-center text-xl mb-4">
+                    <i class="fa-solid fa-droplet"></i>
+                </div>
+                <h3 class="text-xl font-bold text-slate-900">Diabetes Risk Predictor</h3>
+                <p class="text-xs text-slate-500 mt-2 leading-relaxed">
+                    Evaluates age, BMI, fasting glucose, family history, and symptoms like excessive thirst to detect pre-diabetes and Type-2 diabetes years before clinical complications.
+                </p>
+                <div class="mt-4 flex flex-wrap gap-2 text-[11px] text-teal-800 font-semibold">
+                    <span class="bg-teal-50 px-2 py-0.5 rounded border border-teal-100">ICMR Standards</span>
+                    <span class="bg-teal-50 px-2 py-0.5 rounded border border-teal-100">HbA1c Triage</span>
+                    <span class="bg-teal-50 px-2 py-0.5 rounded border border-teal-100">Lifestyle Guidance</span>
+                </div>
+            </div>
+            <a href="{% url 'ai_engine:diabetes' %}" class="mt-6 w-full inline-flex items-center justify-center bg-teal-700 hover:bg-teal-800 text-white font-bold text-xs py-3 rounded-xl shadow transition">
+                Start Diabetes Screening →
+            </a>
+        </div>
+
+        <!-- 2. Heart Disease -->
+        <div class="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200 shadow-md hover:shadow-xl transition flex flex-col justify-between">
+            <div>
+                <div class="w-12 h-12 rounded-2xl bg-red-100 text-red-600 flex items-center justify-center text-xl mb-4">
+                    <i class="fa-solid fa-heart-pulse"></i>
+                </div>
+                <h3 class="text-xl font-bold text-slate-900">Cardiovascular Risk Screener</h3>
+                <p class="text-xs text-slate-500 mt-2 leading-relaxed">
+                    Evaluates blood pressure, resting heart rate, chest discomfort, and serum cholesterol to gauge risk of coronary artery disease and hypertension.
+                </p>
+                <div class="mt-4 flex flex-wrap gap-2 text-[11px] text-red-800 font-semibold">
+                    <span class="bg-red-50 px-2 py-0.5 rounded border border-red-100">Hypertension Staging</span>
+                    <span class="bg-red-50 px-2 py-0.5 rounded border border-red-100">Angina Triage</span>
+                    <span class="bg-red-50 px-2 py-0.5 rounded border border-red-100">Heart Attack Prevention</span>
+                </div>
+            </div>
+            <a href="{% url 'ai_engine:heart' %}" class="mt-6 w-full inline-flex items-center justify-center bg-red-600 hover:bg-red-700 text-white font-bold text-xs py-3 rounded-xl shadow transition">
+                Start Heart Screening →
+            </a>
+        </div>
+
+        <!-- 3. Anemia Detector -->
+        <div class="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200 shadow-md hover:shadow-xl transition flex flex-col justify-between">
+            <div>
+                <div class="w-12 h-12 rounded-2xl bg-amber-100 text-amber-700 flex items-center justify-center text-xl mb-4">
+                    <i class="fa-solid fa-dna"></i>
+                </div>
+                <h3 class="text-xl font-bold text-slate-900">Anemia & Hemoglobin Screener</h3>
+                <p class="text-xs text-slate-500 mt-2 leading-relaxed">
+                    Crucial for rural women and mothers. Assesses hemoglobin, paleness (pallor), fatigue, and pregnancy stage against WHO and Anemia Mukt Bharat guidelines.
+                </p>
+                <div class="mt-4 flex flex-wrap gap-2 text-[11px] text-amber-800 font-semibold">
+                    <span class="bg-amber-50 px-2 py-0.5 rounded border border-amber-100">Anemia Mukt Bharat</span>
+                    <span class="bg-amber-50 px-2 py-0.5 rounded border border-amber-100">Iron + Folate Advice</span>
+                    <span class="bg-amber-50 px-2 py-0.5 rounded border border-amber-100">Maternal Health</span>
+                </div>
+            </div>
+            <a href="{% url 'ai_engine:anemia' %}" class="mt-6 w-full inline-flex items-center justify-center bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs py-3 rounded-xl shadow transition">
+                Start Anemia Screening →
+            </a>
+        </div>
+
+        <!-- 4. Multi-Symptom Triage -->
+        <div class="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200 shadow-md hover:shadow-xl transition flex flex-col justify-between">
+            <div>
+                <div class="w-12 h-12 rounded-2xl bg-blue-100 text-blue-700 flex items-center justify-center text-xl mb-4">
+                    <i class="fa-solid fa-stethoscope"></i>
+                </div>
+                <h3 class="text-xl font-bold text-slate-900">AI Symptom Checker & Triage</h3>
+                <p class="text-xs text-slate-500 mt-2 leading-relaxed">
+                    Check fever, cough, acidity, diarrhea, or body pain to understand if you require Emergency care (108), a PHC doctor appointment, or Jan Aushadhi generic OTC remedy.
+                </p>
+                <div class="mt-4 flex flex-wrap gap-2 text-[11px] text-blue-800 font-semibold">
+                    <span class="bg-blue-50 px-2 py-0.5 rounded border border-blue-100">Emergency Red Flags</span>
+                    <span class="bg-blue-50 px-2 py-0.5 rounded border border-blue-100">OTC Generic Recommendations</span>
+                    <span class="bg-blue-50 px-2 py-0.5 rounded border border-blue-100">Home Hydration</span>
+                </div>
+            </div>
+            <a href="{% url 'ai_engine:symptom_checker' %}" class="mt-6 w-full inline-flex items-center justify-center bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs py-3 rounded-xl shadow transition">
+                Start Symptom Checker →
+            </a>
+        </div>
+    </div>
+
+    <!-- Recent Screenings History (if logged in) -->
+    {% if recent_assessments %}
+        <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm">
+            <h3 class="text-base font-bold text-slate-900 mb-4 flex items-center">
+                <i class="fa-solid fa-clock-rotate-left text-teal-600 mr-2"></i> Your Recent Health Screenings
+            </h3>
+            <div class="space-y-3">
+                {% for rec in recent_assessments %}
+                    <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 flex justify-between items-center text-xs">
+                        <div>
+                            <span class="font-bold text-slate-900">{{ rec.get_assessment_type_display }}</span>
+                            <span class="text-slate-400 font-mono ml-2">{{ rec.created_at|date:"d M Y" }}</span>
+                            <p class="text-slate-500 mt-0.5 italic">"{{ rec.clinical_recommendation|truncatechars:100 }}"</p>
+                        </div>
+                        <span class="font-bold px-2.5 py-1 rounded-full text-xs shrink-0 
+                            {% if rec.risk_level == 'HIGH' %}bg-red-100 text-red-800
+                            {% elif rec.risk_level == 'MODERATE' %}bg-amber-100 text-amber-800
+                            {% else %}bg-emerald-100 text-emerald-800{% endif %}">
+                            {{ rec.risk_score }}% ({{ rec.risk_level }})
+                        </span>
+                    </div>
+                {% endfor %}
+            </div>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

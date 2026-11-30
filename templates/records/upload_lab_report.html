@@ -1,0 +1,58 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Upload Diagnostic Lab Report - Swasthya Setu{% endblock %}
+
+{% block content %}
+<div class="max-w-xl mx-auto px-4 py-10">
+    <div class="bg-white rounded-2xl p-6 sm:p-8 border border-slate-200 shadow-xl">
+        <div class="mb-6">
+            <span class="text-xs font-bold text-teal-700 bg-teal-100 px-3 py-1 rounded-full uppercase">Diagnostic Records</span>
+            <h1 class="text-2xl font-black text-slate-900 mt-2">Upload Diagnostic Lab Report</h1>
+            <p class="text-xs text-slate-500">
+                Patient: <strong class="text-slate-900">{{ patient.user.get_full_name }}</strong> (ABHA: {{ patient.abha_id|default:"Unlinked" }})
+            </p>
+        </div>
+
+        <form method="post" enctype="multipart/form-data" class="space-y-4">
+            {% csrf_token %}
+
+            <div>
+                <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Report Title / Test Name *</label>
+                {{ form.report_title }}
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Test Date *</label>
+                    {{ form.test_date }}
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Diagnostic Laboratory Name</label>
+                    {{ form.lab_name }}
+                </div>
+            </div>
+
+            <div>
+                <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Attach Report File (PDF or Image) *</label>
+                {{ form.report_file }}
+            </div>
+
+            <div>
+                <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Doctor Impression / Summary Notes</label>
+                {{ form.summary }}
+            </div>
+
+            <button type="submit" class="w-full py-3.5 bg-teal-700 hover:bg-teal-800 text-white font-black rounded-xl shadow-lg transition text-sm">
+                Save & Attach to Patient Health Record
+            </button>
+        </form>
+    </div>
+</div>
+
+<script>
+    document.querySelectorAll('input:not([type="file"]), select, textarea').forEach(el => {
+        el.className = 'w-full px-3 py-2 rounded-xl border border-slate-300 text-xs focus:outline-none focus:ring-2 focus:ring-teal-600 focus:border-transparent';
+    });
+</script>
+{% endblock %}

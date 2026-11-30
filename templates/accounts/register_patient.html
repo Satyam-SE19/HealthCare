@@ -1,0 +1,169 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Patient Registration - Swasthya Setu{% endblock %}
+
+{% block content %}
+<div class="max-w-2xl mx-auto px-4 py-12">
+    <div class="bg-white rounded-2xl p-8 border border-slate-200 shadow-xl">
+        <div class="text-center mb-8">
+            <span class="text-xs font-bold text-teal-700 bg-teal-100 px-3 py-1 rounded-full uppercase">Universal Healthcare Enrollment</span>
+            <h2 class="text-2xl font-black text-slate-900 mt-2">Patient Digital Registration</h2>
+            <p class="text-xs text-slate-500 mt-1">
+                Creates your ABHA-compliant Health Record and generates your Emergency QR Card automatically.
+            </p>
+        </div>
+
+        <form method="post" class="space-y-6">
+            {% csrf_token %}
+
+            {% if form.errors %}
+                <div class="p-4 rounded-xl bg-red-50 border border-red-200 text-red-800 text-xs">
+                    <p class="font-bold mb-1">Please correct the following errors:</p>
+                    {{ form.errors }}
+                </div>
+            {% endif %}
+
+            <!-- Section 1: Basic Credentials -->
+            <div class="space-y-4">
+                <h3 class="text-xs font-bold text-slate-400 uppercase tracking-wider border-b pb-2">1. Account & Identification</h3>
+                
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Full Name *</label>
+                        {{ form.first_name }}
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Username / User ID *</label>
+                        {{ form.username }}
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Mobile Phone Number (for SMS Alerts) *</label>
+                        {{ form.phone_number }}
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Email Address (Optional)</label>
+                        {{ form.email }}
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 uppercase mb-1">ABHA ID (Ayushman Bharat 14-digit ID, if known)</label>
+                    {{ form.abha_id }}
+                </div>
+            </div>
+
+            <!-- Section 2: Clinical & Emergency Data -->
+            <div class="space-y-4 pt-4">
+                <h3 class="text-xs font-bold text-slate-400 uppercase tracking-wider border-b pb-2">2. Emergency Medical Data (For QR Card)</h3>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Blood Group *</label>
+                        {{ form.blood_group }}
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Gender *</label>
+                        {{ form.gender }}
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Date of Birth</label>
+                        {{ form.date_of_birth }}
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Drug or Food Allergies (Crucial for Emergency Care)</label>
+                    {{ form.allergies }}
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Emergency Contact Person *</label>
+                        {{ form.emergency_contact_name }}
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Emergency Contact Phone *</label>
+                        {{ form.emergency_contact_phone }}
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Relation *</label>
+                        {{ form.emergency_contact_relation }}
+                    </div>
+                </div>
+            </div>
+
+            <!-- Section 3: Location & Low-Income Eligibility -->
+            <div class="space-y-4 pt-4">
+                <h3 class="text-xs font-bold text-slate-400 uppercase tracking-wider border-b pb-2">3. Location & Free Care Eligibility</h3>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Village / Town / City *</label>
+                        {{ form.village_or_city }}
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 uppercase mb-1">District *</label>
+                        {{ form.district }}
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 uppercase mb-1">State *</label>
+                        {{ form.state }}
+                    </div>
+                </div>
+
+                <div class="p-4 rounded-xl bg-emerald-50 border border-emerald-200 space-y-2">
+                    <div class="flex items-center space-x-2">
+                        {{ form.has_ayushman_bharat_card }}
+                        <label for="{{ form.has_ayushman_bharat_card.id_for_label }}" class="text-xs font-bold text-emerald-900">
+                            I hold an Ayushman Bharat / PM-JAY Golden Card (₹5 Lakh Free Coverage)
+                        </label>
+                    </div>
+                    <div class="flex items-center space-x-2">
+                        {{ form.is_bpl_card_holder }}
+                        <label for="{{ form.is_bpl_card_holder.id_for_label }}" class="text-xs font-bold text-emerald-900">
+                            I am a Below Poverty Line (BPL / Antyodaya) card holder
+                        </label>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Section 4: Security Password -->
+            <div class="space-y-4 pt-4">
+                <h3 class="text-xs font-bold text-slate-400 uppercase tracking-wider border-b pb-2">4. Security Password</h3>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Password *</label>
+                        {{ form.password1 }}
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Confirm Password *</label>
+                        {{ form.password2 }}
+                    </div>
+                </div>
+            </div>
+
+            <button type="submit" class="w-full py-3.5 bg-teal-700 hover:bg-teal-800 text-white font-extrabold rounded-xl shadow-lg transition text-sm">
+                Complete Registration & Generate Emergency Health Card
+            </button>
+        </form>
+
+        <p class="text-center text-xs text-slate-500 mt-6">
+            Already registered? <a href="{% url 'accounts:login' %}" class="text-teal-700 font-bold hover:underline">Log in here</a>
+        </p>
+    </div>
+</div>
+
+<script>
+    // Style Django Form Inputs nicely
+    document.querySelectorAll('input:not([type="checkbox"]):not([type="radio"]), select, textarea').forEach(el => {
+        el.className = 'w-full px-3.5 py-2 rounded-xl border border-slate-300 text-xs focus:outline-none focus:ring-2 focus:ring-teal-600 focus:border-transparent';
+    });
+    document.querySelectorAll('input[type="checkbox"]').forEach(el => {
+        el.className = 'w-4 h-4 text-teal-600 rounded border-slate-300 focus:ring-teal-500';
+    });
+</script>
+{% endblock %}

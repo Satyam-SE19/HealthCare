@@ -1,0 +1,1219 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}WebRTC Consultation Chamber - Swasthya Setu{% endblock %}
+
+{% block extra_head %}
+<style>
+    #remoteVideo {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        background-color: #0f172a;
+    }
+    #localVideo {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        transform: scaleX(-1);
+    }
+    .voice-wave {
+        display: inline-block;
+        width: 3px;
+        height: 12px;
+        background: #10b981;
+        margin: 0 1px;
+        border-radius: 2px;
+        animation: wave 1s infinite ease-in-out;
+    }
+    .voice-wave:nth-child(2) { animation-delay: 0.2s; height: 18px; }
+    .voice-wave:nth-child(3) { animation-delay: 0.4s; height: 14px; }
+    .voice-wave:nth-child(4) { animation-delay: 0.1s; height: 20px; }
+    @keyframes wave {
+        0%, 100% { transform: scaleY(0.4); }
+        50% { transform: scaleY(1); }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+    <!-- Top Bar -->
+    <div class="bg-slate-900 rounded-2xl p-4 sm:p-5 text-white mb-6 flex flex-col md:flex-row justify-between items-start md:items-center gap-4 border border-slate-800 shadow-xl">
+        <div class="flex items-center space-x-3">
+            <span class="w-3.5 h-3.5 rounded-full bg-emerald-500 animate-ping"></span>
+            <div>
+                <div class="flex items-center space-x-2">
+                    <h1 class="text-lg font-black tracking-tight">Direct WebRTC Tele-Consultation</h1>
+                    <span class="text-[10px] font-mono font-bold bg-teal-500/20 text-teal-300 px-2.5 py-0.5 rounded border border-teal-500/40">
+                        Token: {{ appointment.token_number }}
+                    </span>
+                    <span class="text-[10px] font-bold bg-emerald-500/20 text-emerald-300 px-2 py-0.5 rounded border border-emerald-500/30 flex items-center">
+                        <i class="fa-solid fa-lock text-[9px] mr-1"></i> P2P Peer-to-Peer Encrypted
+                    </span>
+                </div>
+                <p class="text-xs text-slate-400 mt-0.5">
+                    Consulting With: <strong class="text-white">{{ peer_name }}</strong> ({{ peer_role }})
+                </p>
+            </div>
+        </div>
+
+        <div class="flex items-center space-x-3">
+            <a href="{% url 'records:records_index' %}?patient_id={{ appointment.patient.id }}" target="_blank" 
+               class="inline-flex items-center bg-slate-800 hover:bg-slate-700 text-teal-300 text-xs font-bold px-3 py-2 rounded-xl border border-slate-700 transition">
+                <i class="fa-solid fa-file-waveform mr-1.5"></i> Patient Records ↗
+            </a>
+
+            {% if is_doctor %}
+                <a href="{% url 'telemedicine:end_consultation' room.room_id %}" 
+                   onclick="return confirm('Conclude WebRTC call and proceed to issue the official digital prescription?')" 
+                   class="inline-flex items-center bg-red-600 hover:bg-red-700 text-white text-xs font-bold px-4 py-2 rounded-xl shadow transition">
+                    <i class="fa-solid fa-phone-slash mr-1.5"></i> End Call & Write Rx
+                </a>
+            {% else %}
+                <a href="{% url 'core:dashboard' %}" 
+                   class="inline-flex items-center bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold px-3 py-2 rounded-xl transition">
+                    <i class="fa-solid fa-door-open mr-1.5"></i> Leave Room
+                </a>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- WebRTC Call Area & Chat Grid -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        
+        <!-- Video Feed Stage -->
+        <div class="lg:col-span-8 space-y-4">
+            <div class="bg-slate-950 rounded-3xl overflow-hidden shadow-2xl border border-slate-800 relative h-[480px] sm:h-[540px] flex items-center justify-center">
+                
+                <!-- Remote Video Stream Element (Peer Camera) -->
+                <video id="remoteVideo" autoplay playsinline class="w-full h-full object-cover hidden"></video>
+
+                <!-- Waiting / Calling Placeholder Screen (Visible until remote stream connects) -->
+                <div id="remotePlaceholder" class="text-center p-8 text-white space-y-4">
+                    <div class="w-24 h-24 rounded-full bg-slate-800/80 border-2 border-teal-500/50 flex items-center justify-center text-4xl mx-auto shadow-inner text-teal-400">
+                        <i class="fa-solid fa-user-doctor"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-xl font-bold">{{ peer_name }}</h3>
+                        <p class="text-xs text-slate-400 mt-1">{{ peer_role }}</p>
+                    </div>
+                    <div class="inline-flex items-center space-x-2 bg-slate-900/80 px-4 py-2 rounded-full border border-slate-700 text-xs text-teal-300">
+                        <span class="w-2 h-2 rounded-full bg-teal-400 animate-ping"></span>
+                        <span id="callStatusText">Connecting Peer-to-Peer WebRTC cameras...</span>
+                    </div>
+                </div>
+
+                <!-- Audio Unmute Overlay — shown when remote peer stream connects (browser autoplay policy) -->
+                <div id="audioUnmuteOverlay" class="hidden absolute inset-0 z-40 bg-black/80 flex items-center justify-center rounded-3xl cursor-pointer" onclick="unmutePeerAudio()">
+                    <div class="text-center text-white space-y-3 p-6">
+                        <i class="fa-solid fa-volume-xmark text-6xl text-amber-400"></i>
+                        <h3 class="text-xl font-black">🔊 Click to Enable Audio</h3>
+                        <p class="text-sm text-slate-300 max-w-xs">Your browser requires a click to play remote audio.<br>Tap here to hear the {{ peer_role|lower }}.</p>
+                        <span class="inline-block bg-amber-400 text-black font-bold text-xs px-4 py-1.5 rounded-full animate-bounce">Tap Anywhere on This Panel</span>
+                    </div>
+                </div>
+
+                <!-- Camera Permission Prompt Overlay — shown before camera is granted for the first time -->
+                <div id="cameraPermissionOverlay" class="absolute inset-0 z-50 bg-slate-950/98 flex flex-col items-center justify-center text-center rounded-3xl p-8">
+                    <i class="fa-solid fa-camera text-6xl text-teal-400 mb-5"></i>
+                    <h2 class="text-white text-xl font-black mb-2">Allow Camera & Microphone</h2>
+                    <p class="text-slate-300 text-sm mb-6 max-w-xs">
+                        Swasthya Setu needs access to your camera and microphone for the video consultation.<br>
+                        <span class="text-teal-300 font-semibold">Click the button below, then allow access in the browser popup.</span>
+                    </p>
+                    <button id="btnGrantCamera" onclick="grantCameraAndStart()"
+                            class="inline-flex items-center bg-teal-600 hover:bg-teal-700 active:bg-teal-800 text-white font-black text-base px-8 py-4 rounded-2xl shadow-xl transition transform hover:scale-105">
+                        <i class="fa-solid fa-video mr-3 text-lg"></i>
+                        Start Consultation Camera
+                    </button>
+                    <p class="text-slate-500 text-xs mt-4">Your video is only shared peer-to-peer. Swasthya Setu never records or stores calls.</p>
+                </div>
+
+                <!-- Video Stage container id for camera blocked banner injection -->
+                <div id="videoStage" class="hidden"></div>
+
+                <!-- Picture-in-Picture Local Video (Self Camera View) -->
+                <div class="absolute bottom-6 right-6 w-36 h-28 sm:w-48 sm:h-36 rounded-2xl overflow-hidden shadow-2xl border-2 border-white/20 bg-slate-900 z-20 group">
+                    <video id="localVideo" autoplay playsinline muted class="w-full h-full object-cover"></video>
+                    <div class="absolute bottom-2 left-2 text-[10px] font-bold bg-black/60 text-white px-2 py-0.5 rounded backdrop-blur-sm">
+                        You ({% if is_doctor %}Doctor{% else %}Patient{% endif %})
+                    </div>
+                </div>
+
+                <!-- Call Status Ribbon (Top-Left overlay) -->
+                <div class="absolute top-4 left-4 z-20 flex items-center space-x-2">
+                    <span id="connectionBadge" class="bg-black/60 backdrop-blur-sm text-emerald-400 border border-emerald-500/30 text-[11px] font-bold px-3 py-1 rounded-full flex items-center">
+                        <span class="w-2 h-2 rounded-full bg-emerald-400 mr-2 animate-pulse"></span>
+                        <span id="connectionStateLabel">Ready</span>
+                    </span>
+                    <span id="callDuration" class="bg-black/60 backdrop-blur-sm text-white border border-white/10 text-[11px] font-mono px-3 py-1 rounded-full">
+                        00:00
+                    </span>
+                </div>
+            </div>
+
+            <!-- In-Call Media Controls Toolbar -->
+            <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-md flex flex-wrap items-center justify-center gap-3 sm:gap-4">
+                <!-- Connect / Reconnect Call Button -->
+                <button type="button" id="btnStartCall" onclick="initiateWebRTCCall()" 
+                        class="inline-flex items-center bg-teal-700 hover:bg-teal-800 text-white text-xs font-black px-5 py-3 rounded-xl shadow transition">
+                    <i class="fa-solid fa-video mr-2"></i> Start / Reconnect Video
+                </button>
+
+                <!-- Audio Mute Toggle -->
+                <button type="button" id="btnToggleAudio" onclick="toggleAudio()" 
+                        class="w-12 h-12 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center justify-center text-base transition shadow-sm" title="Mute/Unmute Microphone">
+                    <i id="audioIcon" class="fa-solid fa-microphone"></i>
+                </button>
+
+                <!-- Video Camera Toggle -->
+                <button type="button" id="btnToggleVideo" onclick="toggleVideo()" 
+                        class="w-12 h-12 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center justify-center text-base transition shadow-sm" title="Turn Camera On/Off">
+                    <i id="videoIcon" class="fa-solid fa-video"></i>
+                </button>
+
+                <!-- Screen Sharing -->
+                <button type="button" id="btnShareScreen" onclick="shareScreen()" 
+                        class="w-12 h-12 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center justify-center text-base transition shadow-sm" title="Share Screen / Lab Reports">
+                    <i class="fa-solid fa-desktop"></i>
+                </button>
+
+                <!-- Hang Up Button -->
+                <button type="button" id="btnHangup" onclick="hangupCall()" 
+                        class="w-12 h-12 rounded-xl bg-red-600 hover:bg-red-700 text-white flex items-center justify-center text-base transition shadow-sm" title="Disconnect Video Call">
+                    <i class="fa-solid fa-phone-slash"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- Right Side: Consultation Live Chat with Voice Notes & Voice Commands -->
+        <div class="lg:col-span-4 bg-white rounded-3xl border border-slate-200 shadow-xl overflow-hidden flex flex-col h-[610px]">
+            <div class="p-4 border-b border-slate-200 bg-slate-50 flex items-center justify-between">
+                <div>
+                    <span class="text-xs font-bold text-slate-800 uppercase tracking-wider flex items-center">
+                        <i class="fa-solid fa-comments text-teal-600 mr-2"></i> Consultation Chat
+                    </span>
+                    <span class="text-[10px] text-slate-400">Voice command & audio enabled</span>
+                </div>
+                <span class="text-[10px] font-semibold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-full flex items-center">
+                    <span class="w-1.5 h-1.5 bg-emerald-500 rounded-full mr-1 animate-pulse"></span> Active
+                </span>
+            </div>
+
+            <!-- Voice Command Listening Banner (Hidden by default) -->
+            <div id="voiceCommandBanner" class="hidden bg-teal-900 text-teal-100 p-2.5 text-xs border-b border-teal-800 flex items-center justify-between animate-pulse">
+                <div class="flex items-center space-x-2">
+                    <span class="w-2 h-2 rounded-full bg-red-400 animate-ping"></span>
+                    <span id="voiceCommandText" class="font-medium">Listening for speech... (Say your message, or say "Send")</span>
+                </div>
+                <button onclick="stopVoiceRecognition()" class="text-teal-300 hover:text-white text-xs">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <!-- Audio Recording In-Progress Banner (Hidden by default) -->
+            <div id="voiceRecordingBanner" class="hidden bg-red-950 text-red-100 p-3 text-xs border-b border-red-800 flex items-center justify-between">
+                <div class="flex items-center space-x-2">
+                    <span class="w-2.5 h-2.5 rounded-full bg-red-500 animate-ping"></span>
+                    <span class="font-bold text-red-300">Recording Voice Note...</span>
+                    <span id="voiceRecordDuration" class="font-mono bg-red-900/60 px-2 py-0.5 rounded text-white font-bold">00:00</span>
+                    <div class="flex items-center space-x-0.5">
+                        <span class="voice-wave"></span>
+                        <span class="voice-wave"></span>
+                        <span class="voice-wave"></span>
+                        <span class="voice-wave"></span>
+                    </div>
+                </div>
+                <div class="flex items-center space-x-2">
+                    <button type="button" onclick="cancelVoiceRecording()" class="text-xs text-red-300 hover:text-white px-2 py-1">
+                        Cancel
+                    </button>
+                    <button type="button" onclick="stopAndSendVoiceRecording()" class="bg-red-600 hover:bg-red-700 text-white font-bold px-3 py-1 rounded-lg text-xs shadow">
+                        Send Audio ↗
+                    </button>
+                </div>
+            </div>
+
+            <!-- Messages Stream -->
+            <div id="chat-messages-container" class="flex-grow p-4 overflow-y-auto space-y-3 bg-slate-50/50 text-xs">
+                {% for msg in chat_messages %}
+                    <div class="flex flex-col {% if msg.sender == user %}items-end{% else %}items-start{% endif %}">
+                        <span class="text-[10px] text-slate-400 mb-0.5">
+                            {{ msg.sender.get_full_name|default:msg.sender.username }} • {{ msg.sent_at|date:"H:i" }}
+                        </span>
+                        <div class="max-w-[88%] p-3 rounded-2xl shadow-sm 
+                            {% if msg.sender == user %}bg-teal-700 text-white rounded-br-none{% else %}bg-white border border-slate-200 text-slate-800 rounded-bl-none{% endif %}">
+                            <p class="leading-relaxed">{{ msg.message }}</p>
+                            
+                            <!-- Voice Note Audio Player -->
+                            {% if msg.attachment %}
+                                {% if '.webm' in msg.attachment.url or '.wav' in msg.attachment.url or '.mp3' in msg.attachment.url or '.ogg' in msg.attachment.url or '.m4a' in msg.attachment.url %}
+                                    <div class="mt-2 p-2 bg-black/25 rounded-xl border border-white/10 flex flex-col space-y-1">
+                                        <div class="flex items-center space-x-2 text-[11px] font-bold text-emerald-300">
+                                            <i class="fa-solid fa-waveform-lines"></i>
+                                            <span>Voice Message</span>
+                                        </div>
+                                        <audio controls class="h-8 w-full max-w-[240px] rounded" preload="metadata">
+                                            <source src="{{ msg.attachment.url }}" type="audio/webm">
+                                            <source src="{{ msg.attachment.url }}" type="audio/wav">
+                                            Your browser does not support audio playback.
+                                        </audio>
+                                    </div>
+                                {% else %}
+                                    <a href="{{ msg.attachment.url }}" target="_blank" class="mt-2 inline-flex items-center text-[11px] underline text-teal-200 hover:text-white">
+                                        <i class="fa-solid fa-paperclip mr-1"></i> View Attachment
+                                    </a>
+                                {% endif %}
+                            {% endif %}
+                        </div>
+
+                        <!-- Text-to-Speech Speak Button -->
+                        <button onclick="readAloud('{{ msg.message|escapejs }}')" class="text-[10px] text-slate-400 hover:text-teal-700 mt-1 flex items-center" title="Read message aloud">
+                            <i class="fa-solid fa-volume-high mr-1"></i> Speak
+                        </button>
+                    </div>
+                {% empty %}
+                    <p class="text-center text-slate-400 text-xs py-12">
+                        No messages yet. Speak into the mic, record a voice note, or type clinical dosages below.
+                    </p>
+                {% endfor %}
+            </div>
+
+            <!-- Quick Clinical Voice Phrases -->
+            <div class="px-3 py-1.5 bg-slate-100 border-t border-slate-200 flex items-center space-x-1.5 overflow-x-auto text-[10px] text-slate-600">
+                <span class="font-bold text-slate-400 shrink-0">Quick:</span>
+                <button type="button" onclick="insertQuickText('Take Paracetamol 650mg after food.')" class="px-2 py-0.5 bg-white rounded border border-slate-200 hover:bg-teal-50 hover:text-teal-800 shrink-0">
+                    💊 Paracetamol 650mg
+                </button>
+                <button type="button" onclick="insertQuickText('Please check blood pressure and share report.')" class="px-2 py-0.5 bg-white rounded border border-slate-200 hover:bg-teal-50 hover:text-teal-800 shrink-0">
+                    🩺 Check BP
+                </button>
+                <button type="button" onclick="insertQuickText('Drink 3 liters of warm water and rest.')" class="px-2 py-0.5 bg-white rounded border border-slate-200 hover:bg-teal-50 hover:text-teal-800 shrink-0">
+                    💧 Hydration & Rest
+                </button>
+            </div>
+
+            <!-- Send Message Box with Voice Command & Voice Recording Controls -->
+            <form id="chat-form" method="post" action="{% url 'telemedicine:send_chat_message' room.room_id %}" enctype="multipart/form-data" class="p-3 border-t border-slate-200 bg-white">
+                {% csrf_token %}
+                <div class="flex items-center space-x-2">
+                    <!-- Voice Dictation / Speech Recognition Button -->
+                    <button type="button" id="btnVoiceCommand" onclick="toggleVoiceRecognition()" 
+                            class="w-10 h-10 rounded-xl bg-slate-100 hover:bg-teal-100 text-slate-600 hover:text-teal-800 flex items-center justify-center transition shadow-sm shrink-0" 
+                            title="Voice Command & Dictate Message">
+                        <i id="voiceDictateIcon" class="fa-solid fa-microphone-lines text-sm"></i>
+                    </button>
+
+                    <!-- Voice Note Audio Recorder Button (MediaRecorder) -->
+                    <button type="button" id="btnRecordVoiceNote" onclick="toggleVoiceRecording()" 
+                            class="w-10 h-10 rounded-xl bg-slate-100 hover:bg-emerald-100 text-slate-600 hover:text-emerald-700 flex items-center justify-center transition shadow-sm shrink-0" 
+                            title="Record Audio Voice Note">
+                        <i id="voiceRecordIcon" class="fa-solid fa-microphone text-sm"></i>
+                    </button>
+
+                    <!-- Text input -->
+                    <input type="text" name="message" id="chat-input" placeholder="Type or speak message..." 
+                           class="flex-grow px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs focus:outline-none focus:ring-2 focus:ring-teal-600">
+                    
+                    <!-- File attachment button (Hidden file input) -->
+                    <label class="w-10 h-10 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center transition shadow-sm cursor-pointer shrink-0" title="Attach file or report">
+                        <i class="fa-solid fa-paperclip text-sm"></i>
+                        <input type="file" name="attachment" id="chat-file-input" class="hidden" onchange="fileSelected(this)">
+                    </label>
+
+                    <!-- Send Button -->
+                    <button type="submit" class="bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold w-10 h-10 rounded-xl flex items-center justify-center transition shrink-0">
+                        <i class="fa-solid fa-paper-plane text-sm"></i>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Pure WebRTC Client Script with Two-Way Audio/Video & Voice Command Engine -->
+<script>
+    const ROOM_ID = "{{ room.room_id }}";
+    const IS_INITIATOR = {{ is_initiator|yesno:"true,false" }};
+    const CURRENT_USERNAME = "{{ user.username }}";
+    const SIGNAL_URL = "{% url 'telemedicine:webrtc_signal_api' room.room_id %}";
+    const SEND_CHAT_URL = "{% url 'telemedicine:send_chat_message' room.room_id %}";
+    const GET_CHAT_URL = "{% url 'telemedicine:get_chat_messages_api' room.room_id %}";
+
+    let localStream = null;
+    let remoteStream = null;
+    let peerConnection = null;
+    let signalingInterval = null;
+    let lastCandidateId = 0;
+    let callTimerInterval = null;
+    let callSeconds = 0;
+    let remoteIceQueue = [];
+
+    // Standard Google Public STUN Configuration
+    const rtcConfig = {
+        iceServers: [
+            { urls: 'stun:stun.l.google.com:19302' },
+            { urls: 'stun:stun1.l.google.com:19302' },
+            { urls: 'stun:stun2.l.google.com:19302' }
+        ]
+    };
+
+    const localVideo = document.getElementById('localVideo');
+    const remoteVideo = document.getElementById('remoteVideo');
+    const remotePlaceholder = document.getElementById('remotePlaceholder');
+    const connectionBadge = document.getElementById('connectionBadge');
+    const connectionStateLabel = document.getElementById('connectionStateLabel');
+    const callStatusText = document.getElementById('callStatusText');
+    const btnStartCall = document.getElementById('btnStartCall');
+
+    // =========================================================================
+    // 1. Dual Camera Capture: Patient Camera & Doctor Camera
+    // =========================================================================
+
+    // Show camera-blocked UI banner when camera cannot be accessed
+    function showCameraBlockedWarning(errorMsg) {
+        const existing = document.getElementById('cameraBlockedBanner');
+        if (existing) existing.remove();
+        const banner = document.createElement('div');
+        banner.id = 'cameraBlockedBanner';
+        banner.className = 'absolute inset-0 z-30 bg-slate-950/95 flex flex-col items-center justify-center text-center p-8 rounded-3xl';
+        banner.innerHTML = `
+            <i class="fa-solid fa-video-slash text-5xl text-amber-400 mb-4"></i>
+            <h3 class="text-white font-bold text-lg mb-2">Camera Access Blocked</h3>
+            <p class="text-slate-300 text-sm mb-4 max-w-xs">
+                ${errorMsg || 'Camera permission was denied or no camera found.'}<br>
+                <span class="text-amber-300 font-semibold">Please click the camera icon in your browser address bar and allow access, then click Retry.</span>
+            </p>
+            <button onclick="retryCamera()" class="bg-teal-600 hover:bg-teal-700 text-white font-bold px-5 py-2 rounded-xl shadow text-sm">
+                <i class="fa-solid fa-rotate-right mr-2"></i>Retry Camera
+            </button>
+        `;
+        const videoStage = document.getElementById('videoStage');
+        if (videoStage) videoStage.appendChild(banner);
+    }
+
+    async function retryCamera() {
+        const banner = document.getElementById('cameraBlockedBanner');
+        if (banner) banner.remove();
+        localStream = null;
+        await initLocalMedia();
+        if (localStream && !localStream._isFallback) {
+            // Camera now works — restart call if we were the initiator
+            if (IS_INITIATOR && (!peerConnection || peerConnection.connectionState !== 'connected')) {
+                initiateWebRTCCall();
+            }
+        }
+    }
+
+    async function initLocalMedia() {
+        if (localStream && !localStream._isFallback) return localStream;
+
+        // --- Try full camera + audio first ---
+        try {
+            const stream = await navigator.mediaDevices.getUserMedia({
+                video: { width: { ideal: 1280 }, height: { ideal: 720 }, facingMode: "user" },
+                audio: { echoCancellation: true, noiseSuppression: true, sampleRate: 44100 }
+            });
+            localStream = stream;
+            localVideo.srcObject = localStream;
+            // Remove any old camera blocked banner
+            const banner = document.getElementById('cameraBlockedBanner');
+            if (banner) banner.remove();
+            console.log("Local camera + microphone captured successfully.");
+            return localStream;
+        } catch (err) {
+            console.warn("Camera + audio capture failed:", err.name, err.message);
+        }
+
+        // --- Try video-only ---
+        try {
+            const stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+            localStream = stream;
+            localVideo.srcObject = localStream;
+            const banner = document.getElementById('cameraBlockedBanner');
+            if (banner) banner.remove();
+            console.log("Video-only camera captured (no mic).");
+            return localStream;
+        } catch (err2) {
+            console.warn("Video-only also failed:", err2.name, err2.message);
+        }
+
+        // --- Try audio-only (mic) ---
+        try {
+            const stream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+            localStream = stream;
+            // Show static canvas but DO NOT add oscillator (no beep)
+            localStream = createFallbackVideoTrack(stream);
+            localVideo.srcObject = localStream;
+            showCameraBlockedWarning("No camera detected. Joining with audio-only. The other participant will see a placeholder.");
+            console.log("Audio-only mode: no camera device found.");
+            return localStream;
+        } catch (err3) {
+            console.warn("Audio also failed:", err3.name, err3.message);
+        }
+
+        // --- Full fallback: canvas only, no audio beep ---
+        localStream = createFallbackVideoTrack(null);
+        localVideo.srcObject = localStream;
+        showCameraBlockedWarning("Camera and microphone could not be accessed. Grant permissions and click Retry.");
+        return localStream;
+    }
+
+    // Canvas placeholder visual track — NO oscillator beep
+    function createFallbackVideoTrack(existingAudioStream) {
+        const canvas = document.createElement('canvas');
+        canvas.width = 640;
+        canvas.height = 480;
+        const ctx = canvas.getContext('2d');
+        let frame = 0;
+
+        setInterval(() => {
+            frame++;
+            // Animated gradient background
+            const grad = ctx.createLinearGradient(0, 0, 0, canvas.height);
+            grad.addColorStop(0, '#0f172a');
+            grad.addColorStop(1, '#0f766e');
+            ctx.fillStyle = grad;
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // Pulsing circle
+            const pulse = 0.85 + 0.15 * Math.sin(frame * 0.12);
+            ctx.beginPath();
+            ctx.arc(canvas.width / 2, canvas.height / 2 - 50, 55 * pulse, 0, Math.PI * 2);
+            ctx.strokeStyle = 'rgba(94,234,212,0.5)';
+            ctx.lineWidth = 3;
+            ctx.stroke();
+
+            // Icon placeholder
+            ctx.fillStyle = '#5eead4';
+            ctx.font = 'bold 36px sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText('📷', canvas.width / 2, canvas.height / 2 - 30);
+
+            ctx.fillStyle = '#ffffff';
+            ctx.font = 'bold 20px sans-serif';
+            ctx.fillText('{{ user.get_full_name|default:user.username }}', canvas.width / 2, canvas.height / 2 + 30);
+
+            ctx.fillStyle = '#a7f3d0';
+            ctx.font = '14px sans-serif';
+            ctx.fillText('Camera unavailable — audio only', canvas.width / 2, canvas.height / 2 + 60);
+
+            ctx.fillStyle = '#fef08a';
+            ctx.font = '12px monospace';
+            ctx.fillText(new Date().toLocaleTimeString(), canvas.width / 2, canvas.height / 2 + 90);
+        }, 100);
+
+        const canvasStream = canvas.captureStream(30);
+
+        // If we have an audio stream from mic, merge its audio tracks — NO oscillator
+        if (existingAudioStream) {
+            existingAudioStream.getAudioTracks().forEach(track => canvasStream.addTrack(track));
+        }
+
+        canvasStream._isFallback = true;
+        return canvasStream;
+    }
+
+    // =========================================================================
+    // 2. WebRTC PeerConnection & Remote Camera Streaming
+    // =========================================================================
+    function createPeerConnection() {
+        if (peerConnection) return peerConnection;
+
+        peerConnection = new RTCPeerConnection(rtcConfig);
+
+        // Add local camera and audio tracks
+        if (localStream) {
+            localStream.getTracks().forEach(track => {
+                peerConnection.addTrack(track, localStream);
+            });
+        }
+
+        // Handle incoming remote peer camera stream
+        peerConnection.ontrack = (event) => {
+            console.log("WebRTC Remote Track Received from Peer:", event);
+            if (event.streams && event.streams[0]) {
+                remoteVideo.srcObject = event.streams[0];
+            } else {
+                if (!remoteStream) {
+                    remoteStream = new MediaStream();
+                    remoteVideo.srcObject = remoteStream;
+                }
+                remoteStream.addTrack(event.track);
+            }
+
+            remoteVideo.classList.remove('hidden');
+            remotePlaceholder.classList.add('hidden');
+
+            // Start muted so browser autoplay policy doesn't block the video element
+            remoteVideo.muted = true;
+            remoteVideo.play().catch(e => console.log("Autoplay play() error (muted):", e));
+
+            // Show the "Click to Unmute Audio" overlay so user can enable sound
+            const overlay = document.getElementById('audioUnmuteOverlay');
+            if (overlay) overlay.classList.remove('hidden');
+
+            // Attempt auto-unmute after a short delay (works if user has already interacted)
+            setTimeout(() => {
+                if (remoteVideo.muted) {
+                    remoteVideo.muted = false;
+                    remoteVideo.play().then(() => {
+                        const ov = document.getElementById('audioUnmuteOverlay');
+                        if (ov) ov.classList.add('hidden');
+                        console.log("Remote audio auto-unmuted successfully.");
+                    }).catch(() => {
+                        // Need user gesture — keep overlay visible
+                        remoteVideo.muted = true;
+                    });
+                }
+            }, 800);
+        };
+
+        // Handle local ICE candidates
+        peerConnection.onicecandidate = (event) => {
+            if (event.candidate) {
+                sendSignal({
+                    action: 'candidate',
+                    candidate: event.candidate.toJSON()
+                });
+            }
+        };
+
+        // Monitor connection state
+        peerConnection.onconnectionstatechange = () => {
+            const state = peerConnection.connectionState;
+            console.log("WebRTC Connection State changed to:", state);
+            connectionStateLabel.textContent = state.toUpperCase();
+
+            if (state === 'connected') {
+                callStatusText.textContent = "Live Connected with {{ peer_name }}";
+                connectionBadge.className = "bg-black/60 backdrop-blur-sm text-emerald-400 border border-emerald-500/30 text-[11px] font-bold px-3 py-1 rounded-full flex items-center";
+                startCallTimer();
+                btnStartCall.innerHTML = '<i class="fa-solid fa-arrows-rotate mr-2"></i> Re-negotiate';
+            } else if (state === 'disconnected' || state === 'failed') {
+                connectionStateLabel.textContent = "Reconnecting...";
+                connectionBadge.className = "bg-black/60 backdrop-blur-sm text-amber-400 border border-amber-500/30 text-[11px] font-bold px-3 py-1 rounded-full flex items-center";
+            }
+        };
+
+        return peerConnection;
+    }
+
+    async function processIceCandidate(candidateData) {
+        if (peerConnection && peerConnection.remoteDescription && peerConnection.remoteDescription.type) {
+            try {
+                await peerConnection.addIceCandidate(new RTCIceCandidate(candidateData));
+            } catch (e) {
+                console.warn("Could not add ICE candidate:", e);
+            }
+        } else {
+            remoteIceQueue.push(candidateData);
+        }
+    }
+
+    async function flushIceQueue() {
+        while (remoteIceQueue.length > 0) {
+            const c = remoteIceQueue.shift();
+            try {
+                await peerConnection.addIceCandidate(new RTCIceCandidate(c));
+            } catch (e) {
+                console.warn("Error adding queued ICE candidate:", e);
+            }
+        }
+    }
+
+    // Initiate WebRTC Call Offer
+    async function initiateWebRTCCall() {
+        btnStartCall.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-2"></i> Calling Peer...';
+        callStatusText.textContent = "Creating peer-to-peer WebRTC connection...";
+
+        await initLocalMedia();
+
+        // If peer connection already exists but was closed, reset it
+        if (peerConnection && (peerConnection.connectionState === 'failed' || peerConnection.connectionState === 'closed')) {
+            peerConnection.close();
+            peerConnection = null;
+        }
+
+        createPeerConnection();
+
+        // If localStream became available AFTER createPeerConnection, add tracks now
+        if (localStream) {
+            const existingSenders = peerConnection.getSenders();
+            localStream.getTracks().forEach(track => {
+                const alreadyAdded = existingSenders.some(s => s.track === track);
+                if (!alreadyAdded) {
+                    peerConnection.addTrack(track, localStream);
+                }
+            });
+        }
+
+        try {
+            const offer = await peerConnection.createOffer();
+            await peerConnection.setLocalDescription(offer);
+
+            await sendSignal({
+                action: 'offer',
+                sdp: JSON.stringify(offer)
+            });
+
+            console.log("WebRTC Offer sent to peer.");
+        } catch (err) {
+            console.error("Error creating WebRTC offer:", err);
+            btnStartCall.innerHTML = '<i class="fa-solid fa-video mr-2"></i> Retry Call';
+        }
+    }
+
+    async function sendSignal(payload) {
+        try {
+            const res = await fetch(SIGNAL_URL, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': getCookie('csrftoken')
+                },
+                body: JSON.stringify(payload)
+            });
+            return await res.json();
+        } catch (err) {
+            console.error("Signaling error:", err);
+        }
+    }
+
+    // Bidirectional Signaling Polling
+    function startSignalingPoll() {
+        signalingInterval = setInterval(async () => {
+            try {
+                const res = await fetch(`${SIGNAL_URL}?last_candidate_id=${lastCandidateId}`);
+                const data = await res.json();
+                if (!data) return;
+
+                // Case 1: Incoming SDP Offer from Peer
+                if (data.sdp_offer && (!peerConnection || peerConnection.signalingState === 'stable')) {
+                    console.log("Incoming SDP Offer detected from peer.");
+                    await initLocalMedia();
+                    createPeerConnection();
+
+                    // Add local tracks if not yet added (happens when offer arrives before camera grant)
+                    if (localStream) {
+                        const existingSenders = peerConnection.getSenders();
+                        localStream.getTracks().forEach(track => {
+                            const alreadyAdded = existingSenders.some(s => s.track === track);
+                            if (!alreadyAdded) peerConnection.addTrack(track, localStream);
+                        });
+                    }
+
+                    const offerObj = JSON.parse(data.sdp_offer);
+                    await peerConnection.setRemoteDescription(new RTCSessionDescription(offerObj));
+                    await flushIceQueue();
+
+                    const answer = await peerConnection.createAnswer();
+                    await peerConnection.setLocalDescription(answer);
+
+                    await sendSignal({
+                        action: 'answer',
+                        sdp: JSON.stringify(answer)
+                    });
+                    console.log("WebRTC Answer sent back to peer.");
+                }
+
+                // Case 2: Incoming SDP Answer from Peer
+                if (data.sdp_answer && peerConnection && peerConnection.signalingState === 'have-local-offer') {
+                    console.log("Incoming SDP Answer received from peer.");
+                    const answerObj = JSON.parse(data.sdp_answer);
+                    await peerConnection.setRemoteDescription(new RTCSessionDescription(answerObj));
+                    await flushIceQueue();
+                }
+
+                // Case 3: Process ICE Candidates
+                if (data.ice_candidates && data.ice_candidates.length > 0) {
+                    for (const candidateData of data.ice_candidates) {
+                        await processIceCandidate(candidateData);
+                    }
+                }
+
+                if (data.last_candidate_id) {
+                    lastCandidateId = data.last_candidate_id;
+                }
+
+                if (data.call_status === 'ENDED') {
+                    cleanupCall();
+                }
+
+            } catch (err) {
+                console.error("Signaling poll failed:", err);
+            }
+        }, 500);
+    }
+
+    // Controls: Mute, Toggle Camera, Share Screen, Hangup
+    function toggleAudio() {
+        if (!localStream) return;
+        const audioTrack = localStream.getAudioTracks()[0];
+        if (audioTrack) {
+            audioTrack.enabled = !audioTrack.enabled;
+            const icon = document.getElementById('audioIcon');
+            const btn = document.getElementById('btnToggleAudio');
+            if (audioTrack.enabled) {
+                icon.className = 'fa-solid fa-microphone';
+                btn.className = 'w-12 h-12 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center justify-center text-base transition shadow-sm';
+            } else {
+                icon.className = 'fa-solid fa-microphone-slash text-red-600';
+                btn.className = 'w-12 h-12 rounded-xl bg-red-50 border border-red-200 text-red-600 flex items-center justify-center text-base transition shadow-sm';
+            }
+        }
+    }
+
+    function toggleVideo() {
+        if (!localStream) return;
+        const videoTrack = localStream.getVideoTracks()[0];
+        if (videoTrack) {
+            videoTrack.enabled = !videoTrack.enabled;
+            const icon = document.getElementById('videoIcon');
+            const btn = document.getElementById('btnToggleVideo');
+            if (videoTrack.enabled) {
+                icon.className = 'fa-solid fa-video';
+                btn.className = 'w-12 h-12 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center justify-center text-base transition shadow-sm';
+            } else {
+                icon.className = 'fa-solid fa-video-slash text-red-600';
+                btn.className = 'w-12 h-12 rounded-xl bg-red-50 border border-red-200 text-red-600 flex items-center justify-center text-base transition shadow-sm';
+            }
+        }
+    }
+
+    async function shareScreen() {
+        try {
+            const screenStream = await navigator.mediaDevices.getDisplayMedia({ video: true });
+            const screenTrack = screenStream.getVideoTracks()[0];
+
+            if (peerConnection) {
+                const sender = peerConnection.getSenders().find(s => s.track.kind === 'video');
+                if (sender) sender.replaceTrack(screenTrack);
+            }
+            localVideo.srcObject = screenStream;
+
+            screenTrack.onended = () => {
+                const camTrack = localStream.getVideoTracks()[0];
+                if (peerConnection) {
+                    const sender = peerConnection.getSenders().find(s => s.track.kind === 'video');
+                    if (sender) sender.replaceTrack(camTrack);
+                }
+                localVideo.srcObject = localStream;
+            };
+        } catch (err) {
+            console.warn("Screen share cancelled:", err);
+        }
+    }
+
+    async function hangupCall() {
+        await sendSignal({ action: 'hangup' });
+        cleanupCall();
+    }
+
+    function cleanupCall() {
+        if (peerConnection) {
+            peerConnection.close();
+            peerConnection = null;
+        }
+        remoteVideo.classList.add('hidden');
+        remotePlaceholder.classList.remove('hidden');
+        callStatusText.textContent = "Call disconnected. Click below to reconnect peer cameras.";
+        connectionStateLabel.textContent = "Ended";
+        btnStartCall.innerHTML = '<i class="fa-solid fa-video mr-2"></i> Start / Reconnect Video';
+        stopCallTimer();
+    }
+
+    function startCallTimer() {
+        if (callTimerInterval) clearInterval(callTimerInterval);
+        callSeconds = 0;
+        callTimerInterval = setInterval(() => {
+            callSeconds++;
+            const mins = String(Math.floor(callSeconds / 60)).padStart(2, '0');
+            const secs = String(callSeconds % 60).padStart(2, '0');
+            document.getElementById('callDuration').textContent = `${mins}:${secs}`;
+        }, 1000);
+    }
+
+    function stopCallTimer() {
+        if (callTimerInterval) clearInterval(callTimerInterval);
+    }
+
+    // =========================================================================
+    // 3. Audio Capture & Voice Notes Engine (MediaRecorder API)
+    // =========================================================================
+    let voiceMediaRecorder = null;
+    let voiceAudioChunks = [];
+    let voiceRecordTimer = null;
+    let voiceRecordSeconds = 0;
+
+    async function toggleVoiceRecording() {
+        const banner = document.getElementById('voiceRecordingBanner');
+        if (voiceMediaRecorder && voiceMediaRecorder.state === 'recording') {
+            stopAndSendVoiceRecording();
+            return;
+        }
+
+        try {
+            const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+            voiceAudioChunks = [];
+            
+            // Choose supported audio mimeType
+            let options = { mimeType: 'audio/webm' };
+            if (!MediaRecorder.isTypeSupported('audio/webm')) {
+                options = { mimeType: 'audio/ogg' };
+            }
+
+            voiceMediaRecorder = new MediaRecorder(stream, options);
+
+            voiceMediaRecorder.ondataavailable = (e) => {
+                if (e.data.size > 0) voiceAudioChunks.push(e.data);
+            };
+
+            voiceMediaRecorder.onstop = async () => {
+                stream.getTracks().forEach(t => t.stop());
+                if (voiceAudioChunks.length > 0) {
+                    const audioBlob = new Blob(voiceAudioChunks, { type: options.mimeType });
+                    await uploadVoiceNote(audioBlob);
+                }
+            };
+
+            voiceMediaRecorder.start();
+            banner.classList.remove('hidden');
+            document.getElementById('voiceRecordIcon').className = 'fa-solid fa-stop text-red-600 animate-pulse';
+
+            // Start duration counter
+            voiceRecordSeconds = 0;
+            if (voiceRecordTimer) clearInterval(voiceRecordTimer);
+            voiceRecordTimer = setInterval(() => {
+                voiceRecordSeconds++;
+                const mins = String(Math.floor(voiceRecordSeconds / 60)).padStart(2, '0');
+                const secs = String(voiceRecordSeconds % 60).padStart(2, '0');
+                document.getElementById('voiceRecordDuration').textContent = `${mins}:${secs}`;
+            }, 1000);
+
+        } catch (err) {
+            console.error("Microphone access for voice note failed:", err);
+            alert("Microphone access is required to record voice notes. Please grant microphone permission.");
+        }
+    }
+
+    function stopAndSendVoiceRecording() {
+        if (voiceMediaRecorder && voiceMediaRecorder.state === 'recording') {
+            voiceMediaRecorder.stop();
+        }
+        closeVoiceRecordingBanner();
+    }
+
+    function cancelVoiceRecording() {
+        voiceAudioChunks = [];
+        if (voiceMediaRecorder && voiceMediaRecorder.state === 'recording') {
+            voiceMediaRecorder.stop();
+        }
+        closeVoiceRecordingBanner();
+    }
+
+    function closeVoiceRecordingBanner() {
+        if (voiceRecordTimer) clearInterval(voiceRecordTimer);
+        document.getElementById('voiceRecordingBanner').classList.add('hidden');
+        document.getElementById('voiceRecordIcon').className = 'fa-solid fa-microphone text-sm';
+    }
+
+    async function uploadVoiceNote(audioBlob) {
+        const formData = new FormData();
+        formData.append('voice_note', audioBlob, `voice_note_${Date.now()}.webm`);
+        formData.append('message', '🎤 Voice Note');
+        formData.append('is_ajax', '1');
+
+        try {
+            const res = await fetch(SEND_CHAT_URL, {
+                method: 'POST',
+                headers: {
+                    'X-CSRFToken': getCookie('csrftoken'),
+                    'X-Requested-With': 'XMLHttpRequest'
+                },
+                body: formData
+            });
+            const data = await res.json();
+            if (data.status === 'success') {
+                pollChatMessages();
+            }
+        } catch (err) {
+            console.error("Voice note upload failed:", err);
+        }
+    }
+
+    // =========================================================================
+    // 4. Voice Commands & Speech-to-Text Recognition Engine
+    // =========================================================================
+    let speechRecognizer = null;
+    let isListeningSpeech = false;
+
+    function toggleVoiceRecognition() {
+        if (!('webkitSpeechRecognition' in window) && !('SpeechRecognition' in window)) {
+            alert("Speech recognition is not supported in this browser. Please use Google Chrome or Microsoft Edge.");
+            return;
+        }
+
+        if (isListeningSpeech) {
+            stopVoiceRecognition();
+            return;
+        }
+
+        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+        speechRecognizer = new SpeechRecognition();
+        speechRecognizer.continuous = false;
+        speechRecognizer.interimResults = true;
+
+        // Set language based on active application language
+        const appLang = "{{ current_language }}";
+        if (appLang === 'hi') speechRecognizer.lang = 'hi-IN';
+        else if (appLang === 'pa') speechRecognizer.lang = 'pa-IN';
+        else speechRecognizer.lang = 'en-IN';
+
+        const banner = document.getElementById('voiceCommandBanner');
+        const text = document.getElementById('voiceCommandText');
+        const input = document.getElementById('chat-input');
+        const icon = document.getElementById('voiceDictateIcon');
+
+        banner.classList.remove('hidden');
+        text.textContent = 'Listening for speech... (Say message, or command "Send")';
+        icon.className = 'fa-solid fa-spinner fa-spin text-teal-600';
+        isListeningSpeech = true;
+
+        speechRecognizer.onresult = (event) => {
+            let transcript = '';
+            for (let i = event.resultIndex; i < event.results.length; ++i) {
+                transcript += event.results[i][0].transcript;
+            }
+
+            const cleanText = transcript.trim();
+            input.value = cleanText;
+
+            // Check for voice commands
+            const lower = cleanText.toLowerCase();
+            if (lower === 'send' || lower === 'send message' || lower === 'bhejo' || lower.endsWith(' send')) {
+                const messageWithoutCommand = cleanText.replace(/send/gi, '').replace(/bhejo/gi, '').trim();
+                input.value = messageWithoutCommand || "Clinical confirmation acknowledged.";
+                stopVoiceRecognition();
+                document.getElementById('chat-form').dispatchEvent(new Event('submit'));
+            } else if (lower === 'clear' || lower === 'hatao') {
+                input.value = '';
+            }
+        };
+
+        speechRecognizer.onerror = (e) => {
+            console.warn("Speech recognition error:", e);
+            stopVoiceRecognition();
+        };
+
+        speechRecognizer.onend = () => {
+            stopVoiceRecognition();
+        };
+
+        speechRecognizer.start();
+    }
+
+    function stopVoiceRecognition() {
+        if (speechRecognizer) {
+            try { speechRecognizer.stop(); } catch(e){}
+            speechRecognizer = null;
+        }
+        isListeningSpeech = false;
+        document.getElementById('voiceCommandBanner').classList.add('hidden');
+        document.getElementById('voiceDictateIcon').className = 'fa-solid fa-microphone-lines text-sm';
+    }
+
+    // Text-to-Speech: Read aloud message for patients
+    function readAloud(text) {
+        if ('speechSynthesis' in window) {
+            window.speechSynthesis.cancel();
+            const utterance = new SpeechSynthesisUtterance(text);
+            const appLang = "{{ current_language }}";
+            if (appLang === 'hi') utterance.lang = 'hi-IN';
+            else utterance.lang = 'en-IN';
+            window.speechSynthesis.speak(utterance);
+        } else {
+            alert("Text-to-speech audio playback is not supported by your browser.");
+        }
+    }
+
+    function insertQuickText(str) {
+        const input = document.getElementById('chat-input');
+        input.value = str;
+        input.focus();
+    }
+
+    function fileSelected(input) {
+        if (input.files && input.files[0]) {
+            alert(`Selected file: ${input.files[0].name}. Click Send button to transfer.`);
+        }
+    }
+
+    function getCookie(name) {
+        let cookieValue = null;
+        if (document.cookie && document.cookie !== '') {
+            const cookies = document.cookie.split(';');
+            for (let i = 0; i < cookies.length; i++) {
+                const cookie = cookies[i].trim();
+                if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                    cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                    break;
+                }
+            }
+        }
+        return cookieValue;
+    }
+
+    // Poll Chat Messages & Render Audio Players
+    const chatContainer = document.getElementById('chat-messages-container');
+    function pollChatMessages() {
+        fetch(GET_CHAT_URL)
+            .then(res => res.json())
+            .then(data => {
+                let html = '';
+                data.messages.forEach(m => {
+                    const isMe = m.is_me;
+                    let mediaHtml = '';
+                    if (m.attachment_url) {
+                        if (m.is_audio) {
+                            mediaHtml = `
+                                <div class="mt-2 p-2 bg-black/25 rounded-xl border border-white/10 flex flex-col space-y-1">
+                                    <div class="flex items-center space-x-1.5 text-[11px] font-bold text-emerald-300">
+                                        <i class="fa-solid fa-waveform-lines"></i>
+                                        <span>Voice Message</span>
+                                    </div>
+                                    <audio controls src="${m.attachment_url}" class="h-8 w-full max-w-[240px] rounded" preload="metadata"></audio>
+                                </div>
+                            `;
+                        } else {
+                            mediaHtml = `<a href="${m.attachment_url}" target="_blank" class="mt-2 inline-flex items-center text-[11px] underline">📎 View Attachment</a>`;
+                        }
+                    }
+
+                    html += `
+                        <div class="flex flex-col ${isMe ? 'items-end' : 'items-start'}">
+                            <span class="text-[10px] text-slate-400 mb-0.5">${m.sender} • ${m.time}</span>
+                            <div class="max-w-[88%] p-3 rounded-2xl shadow-sm ${isMe ? 'bg-teal-700 text-white rounded-br-none' : 'bg-white border border-slate-200 text-slate-800 rounded-bl-none'}">
+                                <p class="leading-relaxed">${m.message}</p>
+                                ${mediaHtml}
+                            </div>
+                            <button onclick="readAloud('${m.message.replace(/'/g, "\\'")}')" class="text-[10px] text-slate-400 hover:text-teal-700 mt-1 flex items-center">
+                                <i class="fa-solid fa-volume-high mr-1"></i> Speak
+                            </button>
+                        </div>
+                    `;
+                });
+                if (html) {
+                    chatContainer.innerHTML = html;
+                }
+            })
+            .catch(err => console.error("Chat poll error:", err));
+    }
+
+    // Chat AJAX Submit Handler
+    document.getElementById('chat-form').addEventListener('submit', async function(e) {
+        e.preventDefault();
+        const input = document.getElementById('chat-input');
+        const fileInput = document.getElementById('chat-file-input');
+        const text = input.value.trim();
+        const file = fileInput.files[0];
+
+        if (!text && !file) return;
+
+        const formData = new FormData();
+        formData.append('message', text);
+        if (file) formData.append('attachment', file);
+        formData.append('is_ajax', '1');
+
+        input.value = '';
+        fileInput.value = '';
+
+        try {
+            const res = await fetch(SEND_CHAT_URL, {
+                method: 'POST',
+                headers: {
+                    'X-CSRFToken': getCookie('csrftoken'),
+                    'X-Requested-With': 'XMLHttpRequest'
+                },
+                body: formData
+            });
+            const data = await res.json();
+            if (data.status === 'success') {
+                pollChatMessages();
+                chatContainer.scrollTop = chatContainer.scrollHeight;
+            }
+        } catch (err) {
+            console.error("Failed to send message:", err);
+        }
+    });
+
+    // =========================================================================
+    // Audio Unmute Handler — called by user click on overlay
+    // =========================================================================
+    function unmutePeerAudio() {
+        const overlay = document.getElementById('audioUnmuteOverlay');
+        remoteVideo.muted = false;
+        remoteVideo.play().then(() => {
+            if (overlay) overlay.classList.add('hidden');
+            console.log("Remote peer audio enabled by user gesture.");
+        }).catch(e => {
+            console.error("Could not play remote video after unmute click:", e);
+            if (overlay) {
+                overlay.innerHTML = `
+                    <div class="text-center text-white space-y-3 p-6">
+                        <i class="fa-solid fa-triangle-exclamation text-5xl text-red-400"></i>
+                        <h3 class="text-lg font-black">Audio Error</h3>
+                        <p class="text-sm text-slate-300">Could not play audio. Please check your browser audio settings.</p>
+                        <button onclick="unmutePeerAudio()" class="bg-red-500 hover:bg-red-600 text-white font-bold px-5 py-2 rounded-xl">Try Again</button>
+                    </div>`;
+            }
+        });
+    }
+
+    // =========================================================================
+    // Camera Permission Overlay — user-gesture triggered camera init
+    // =========================================================================
+    async function grantCameraAndStart() {
+        const overlay = document.getElementById('cameraPermissionOverlay');
+        const btn = document.getElementById('btnGrantCamera');
+        btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-3"></i>Requesting Camera...';
+        btn.disabled = true;
+
+        await initLocalMedia();
+
+        if (overlay) overlay.classList.add('hidden');
+
+        // If Doctor (initiator), start the WebRTC offer now that we have local media
+        if (IS_INITIATOR) {
+            setTimeout(() => initiateWebRTCCall(), 500);
+        }
+        // If Patient (non-initiator), just wait — the signaling poll will pick up the doctor's offer
+    }
+
+    // Auto-boot: show camera permission overlay — user clicks to grant camera (required for Chrome user-gesture policy)
+    document.addEventListener('DOMContentLoaded', async () => {
+        // Check if mediaDevices API is available at all
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+            const permOverlay = document.getElementById('cameraPermissionOverlay');
+            if (permOverlay) permOverlay.innerHTML = `
+                <div class="text-center text-white p-6 space-y-4">
+                    <i class="fa-solid fa-triangle-exclamation text-5xl text-red-400"></i>
+                    <h2 class="text-xl font-black">Camera API Not Available</h2>
+                    <p class="text-slate-300 text-sm">Your browser or network does not support camera access.<br>
+                    Please use Google Chrome or Microsoft Edge over <strong>http://localhost</strong> (not an IP address).</p>
+                </div>`;
+            // Still start signaling + chat so text chat works
+            startSignalingPoll();
+            setInterval(pollChatMessages, 2500);
+            return;
+        }
+
+        // The camera permission overlay is already visible (shown in HTML).
+        // User must click "Start Consultation Camera" button (grantCameraAndStart) for camera init.
+        // We start signaling poll immediately so the peer can see offers while user grants permission.
+        startSignalingPoll();
+        setInterval(pollChatMessages, 2500);
+    });
+</script>
+{% endblock %}

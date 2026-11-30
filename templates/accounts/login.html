@@ -1,0 +1,189 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Secure Sign In - Swasthya Setu Digital Health Platform{% endblock %}
+
+{% block content %}
+<div class="max-w-xl mx-auto px-4 py-12">
+    <div class="bg-white rounded-3xl p-8 sm:p-10 border border-slate-200 shadow-2xl relative overflow-hidden">
+        
+        <!-- Header & Branding -->
+        <div class="text-center mb-8">
+            <div class="w-14 h-14 rounded-2xl bg-gradient-to-tr from-teal-700 to-emerald-500 text-white flex items-center justify-center text-2xl mx-auto mb-4 shadow-lg shadow-teal-500/20">
+                <i class="fa-solid fa-shield-halved"></i>
+            </div>
+            <h1 class="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">Swasthya Setu Secure Login</h1>
+            <p class="text-xs sm:text-sm text-slate-500 mt-1">
+                Unified Authentication Portal for Citizens, Medical Practitioners & Health Officials
+            </p>
+        </div>
+
+        <!-- Role Portal Switcher Tabs -->
+        <div class="mb-8 p-1.5 bg-slate-100 rounded-2xl flex items-center gap-1 text-xs font-bold border border-slate-200">
+            <button type="button" onclick="switchPortal('patient')" id="tab-patient"
+                    class="portal-tab flex-1 py-2.5 px-3 rounded-xl transition text-center flex items-center justify-center gap-1.5 {% if portal == 'patient' or not portal %}bg-white text-teal-900 shadow-sm border border-slate-200/80{% else %}text-slate-500 hover:text-slate-800{% endif %}">
+                <i class="fa-solid fa-user text-teal-600"></i>
+                <span>Patient</span>
+            </button>
+            <button type="button" onclick="switchPortal('doctor')" id="tab-doctor"
+                    class="portal-tab flex-1 py-2.5 px-3 rounded-xl transition text-center flex items-center justify-center gap-1.5 {% if portal == 'doctor' %}bg-white text-teal-900 shadow-sm border border-slate-200/80{% else %}text-slate-500 hover:text-slate-800{% endif %}">
+                <i class="fa-solid fa-user-doctor text-teal-600"></i>
+                <span>Doctor / PHC</span>
+            </button>
+            <button type="button" onclick="switchPortal('admin')" id="tab-admin"
+                    class="portal-tab flex-1 py-2.5 px-3 rounded-xl transition text-center flex items-center justify-center gap-1.5 {% if portal == 'admin' %}bg-white text-teal-900 shadow-sm border border-slate-200/80{% else %}text-slate-500 hover:text-slate-800{% endif %}">
+                <i class="fa-solid fa-building-columns text-teal-600"></i>
+                <span>Health Admin</span>
+            </button>
+        </div>
+
+        <!-- Contextual Help Box based on role -->
+        <div id="portal-banner" class="mb-6 p-3.5 rounded-xl text-xs flex items-center gap-3 
+            {% if portal == 'doctor' %}bg-teal-50 border border-teal-200 text-teal-900
+            {% elif portal == 'admin' %}bg-purple-50 border border-purple-200 text-purple-900
+            {% else %}bg-slate-50 border border-slate-200 text-slate-700{% endif %}">
+            <i id="portal-icon" class="text-base {% if portal == 'doctor' %}fa-solid fa-stethoscope text-teal-600{% elif portal == 'admin' %}fa-solid fa-shield-virus text-purple-600{% else %}fa-solid fa-circle-info text-slate-500{% endif %}"></i>
+            <span id="portal-text">
+                {% if portal == 'doctor' %}
+                    Enter your registered Medical Officer ID / Username to access your Chamber OPD Queue.
+                {% elif portal == 'admin' %}
+                    Enter your Health Directorate administrative credentials to access public health analytics.
+                {% else %}
+                    Enter your Registered Mobile Number or Username to access your appointments and health records.
+                {% endif %}
+            </span>
+        </div>
+
+        <!-- Genuine Login Form -->
+        <form method="post" action="{% url 'accounts:login' %}" class="space-y-5">
+            {% csrf_token %}
+            <input type="hidden" name="portal" id="input-portal" value="{{ portal|default:'patient' }}">
+
+            <div>
+                <label for="id_username" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5 flex items-center justify-between">
+                    <span id="username-label">
+                        {% if portal == 'doctor' %}Doctor Username / Reg ID{% elif portal == 'admin' %}Administrator Username{% else %}Mobile Number / Username{% endif %}
+                    </span>
+                    <span class="text-[10px] text-slate-400 font-normal">Required</span>
+                </label>
+                <div class="relative">
+                    <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400 text-sm">
+                        <i class="fa-regular fa-user"></i>
+                    </div>
+                    <input type="text" name="username" id="id_username" required autofocus 
+                           placeholder="Enter your username or phone..."
+                           class="w-full pl-10 pr-4 py-3 rounded-xl border border-slate-300 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-teal-600 focus:border-transparent transition">
+                </div>
+            </div>
+
+            <div>
+                <label for="id_password" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5 flex items-center justify-between">
+                    <span>Password</span>
+                    <span class="text-[10px] text-slate-400 font-normal">Required</span>
+                </label>
+                <div class="relative">
+                    <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400 text-sm">
+                        <i class="fa-solid fa-key"></i>
+                    </div>
+                    <input type="password" name="password" id="id_password" required 
+                           placeholder="Enter your account password..."
+                           class="w-full pl-10 pr-11 py-3 rounded-xl border border-slate-300 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-teal-600 focus:border-transparent transition">
+                    <button type="button" onclick="togglePasswordVisibility()" 
+                            class="absolute inset-y-0 right-0 pr-3.5 flex items-center text-slate-400 hover:text-slate-600 text-sm focus:outline-none">
+                        <i id="toggle-password-icon" class="fa-regular fa-eye"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Remember Me & Security Status -->
+            <div class="flex items-center justify-between text-xs pt-1">
+                <label class="flex items-center space-x-2 text-slate-600 cursor-pointer select-none">
+                    <input type="checkbox" name="remember_me" value="1" class="w-4 h-4 text-teal-600 rounded border-slate-300 focus:ring-teal-500">
+                    <span>Keep me signed in on this device</span>
+                </label>
+                <span class="text-slate-400 text-[11px] flex items-center">
+                    <i class="fa-solid fa-lock text-emerald-600 mr-1"></i> 256-Bit SSL Secured
+                </span>
+            </div>
+
+            <button type="submit" class="w-full py-3.5 bg-gradient-to-r from-teal-700 to-teal-800 hover:from-teal-800 hover:to-teal-900 text-white font-black rounded-xl shadow-lg shadow-teal-700/20 transition transform hover:-translate-y-0.5 text-sm uppercase tracking-wider">
+                Authenticate & Sign In
+            </button>
+        </form>
+
+        <!-- New User Registration Links -->
+        <div class="mt-8 pt-6 border-t border-slate-100 text-center space-y-3 text-xs">
+            <p class="text-slate-500">
+                New Citizen or Patient? 
+                <a href="{% url 'accounts:register_patient' %}" class="text-teal-700 font-extrabold hover:underline">
+                    Register for Free Health Card →
+                </a>
+            </p>
+            <p class="text-slate-500">
+                Are you a Doctor or Medical Officer? 
+                <a href="{% url 'accounts:register_doctor' %}" class="text-teal-700 font-extrabold hover:underline">
+                    Onboard to Doctor Network →
+                </a>
+            </p>
+        </div>
+
+        <!-- Security & ABDM Compliance Footer -->
+        <div class="mt-6 pt-4 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-400">
+            <span class="flex items-center">
+                <i class="fa-solid fa-shield-check text-teal-600 mr-1.5"></i> Ayushman Bharat Digital Mission Compatible
+            </span>
+            <span>Emergency Help: <strong>108</strong></span>
+        </div>
+    </div>
+</div>
+
+<script>
+    function switchPortal(role) {
+        document.getElementById('input-portal').value = role;
+
+        const tabs = document.querySelectorAll('.portal-tab');
+        tabs.forEach(t => {
+            t.className = 'portal-tab flex-1 py-2.5 px-3 rounded-xl transition text-center flex items-center justify-center gap-1.5 text-slate-500 hover:text-slate-800';
+        });
+
+        const activeTab = document.getElementById('tab-' + role);
+        if (activeTab) {
+            activeTab.className = 'portal-tab flex-1 py-2.5 px-3 rounded-xl transition text-center flex items-center justify-center gap-1.5 bg-white text-teal-900 shadow-sm border border-slate-200/80 font-black';
+        }
+
+        const banner = document.getElementById('portal-banner');
+        const icon = document.getElementById('portal-icon');
+        const text = document.getElementById('portal-text');
+        const label = document.getElementById('username-label');
+
+        if (role === 'doctor') {
+            banner.className = 'mb-6 p-3.5 rounded-xl text-xs flex items-center gap-3 bg-teal-50 border border-teal-200 text-teal-900';
+            icon.className = 'fa-solid fa-stethoscope text-teal-600 text-base';
+            text.textContent = 'Enter your registered Medical Officer ID / Username to access your Chamber OPD Queue.';
+            label.textContent = 'Doctor Username / Medical Registration ID';
+        } else if (role === 'admin') {
+            banner.className = 'mb-6 p-3.5 rounded-xl text-xs flex items-center gap-3 bg-purple-50 border border-purple-200 text-purple-900';
+            icon.className = 'fa-solid fa-shield-virus text-purple-600 text-base';
+            text.textContent = 'Enter your Health Directorate administrative credentials to access public health analytics.';
+            label.textContent = 'Administrator Official Username';
+        } else {
+            banner.className = 'mb-6 p-3.5 rounded-xl text-xs flex items-center gap-3 bg-slate-50 border border-slate-200 text-slate-700';
+            icon.className = 'fa-solid fa-circle-info text-slate-500 text-base';
+            text.textContent = 'Enter your Registered Mobile Number or Username to access your appointments and health records.';
+            label.textContent = 'Mobile Number / Username';
+        }
+    }
+
+    function togglePasswordVisibility() {
+        const passwordInput = document.getElementById('id_password');
+        const icon = document.getElementById('toggle-password-icon');
+        if (passwordInput.type === 'password') {
+            passwordInput.type = 'text';
+            icon.className = 'fa-regular fa-eye-slash text-teal-700';
+        } else {
+            passwordInput.type = 'password';
+            icon.className = 'fa-regular fa-eye';
+        }
+    }
+</script>
+{% endblock %}

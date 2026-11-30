@@ -1,0 +1,97 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Monthly Medicine Savings Calculator - Swasthya Setu{% endblock %}
+
+{% block content %}
+<div class="max-w-5xl mx-auto px-4 py-10">
+    <div class="text-center max-w-3xl mx-auto mb-10">
+        <span class="text-xs font-bold text-emerald-700 bg-emerald-100 px-3 py-1 rounded-full uppercase">
+            Jan Aushadhi Financial Relief Calculator
+        </span>
+        <h1 class="text-3xl sm:text-4xl font-black text-slate-900 mt-2">Calculate Your Family's Medicine Savings</h1>
+        <p class="text-xs sm:text-sm text-slate-500 mt-1">
+            See how much your household can save every month and every year by switching to Jan Aushadhi generic salts.
+        </p>
+    </div>
+
+    <!-- Savings Hero Highlight Cards (if items selected) -->
+    {% if selected_meds %}
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-10">
+            <div class="bg-white rounded-3xl p-6 border border-slate-200 shadow-lg text-center">
+                <span class="text-xs font-bold text-slate-400 uppercase tracking-wider block">Monthly Branded Cost</span>
+                <span class="text-3xl font-black text-slate-800 line-through my-2 block">₹{{ total_branded }}</span>
+                <span class="text-xs text-slate-400">Standard private pharmacy MRP</span>
+            </div>
+
+            <div class="bg-emerald-50 rounded-3xl p-6 border-2 border-emerald-500 shadow-xl text-center">
+                <span class="text-xs font-bold text-emerald-700 uppercase tracking-wider block">Jan Aushadhi Generic Cost</span>
+                <span class="text-4xl font-black text-emerald-800 my-2 block">₹{{ total_generic }}</span>
+                <span class="text-xs text-emerald-700 font-semibold">Same active molecule & strength</span>
+            </div>
+
+            <div class="bg-gradient-to-br from-teal-800 to-emerald-800 rounded-3xl p-6 text-white shadow-xl text-center">
+                <span class="text-xs font-bold text-teal-200 uppercase tracking-wider block">Annual Family Savings</span>
+                <span class="text-4xl font-black text-amber-300 my-2 block">₹{{ yearly_savings }}</span>
+                <span class="text-xs text-teal-100 font-medium">Save ₹{{ monthly_savings }}/month into family budget</span>
+            </div>
+        </div>
+    {% endif %}
+
+    <!-- Interactive Selection Form -->
+    <div class="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200 shadow-xl">
+        <div class="flex justify-between items-center mb-6 pb-4 border-b border-slate-200">
+            <div>
+                <h3 class="text-lg font-bold text-slate-900">Select Daily / Monthly Chronic Prescriptions</h3>
+                <p class="text-xs text-slate-500">Check off the medicines taken in your household to compute collective savings.</p>
+            </div>
+            <button type="button" onclick="selectAllMeds()" class="text-xs font-bold text-teal-700 hover:underline">
+                Select All
+            </button>
+        </div>
+
+        <form method="get" id="savings-form">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 max-h-[500px] overflow-y-auto pr-2">
+                {% for med in all_medicines %}
+                    <label class="flex items-start space-x-3 p-4 rounded-2xl border border-slate-200 bg-slate-50/50 hover:bg-teal-50/50 cursor-pointer transition">
+                        <input type="checkbox" name="med_id" value="{{ med.id }}" 
+                               {% if med.id in selected_ids or not selected_ids and forloop.counter <= 4 %}checked{% endif %}
+                               onchange="document.getElementById('savings-form').submit()"
+                               class="med-checkbox w-5 h-5 text-teal-600 rounded mt-0.5 border-slate-300 focus:ring-teal-500">
+                        <div class="flex-grow text-xs">
+                            <div class="flex justify-between items-start">
+                                <span class="font-bold text-slate-900 text-sm">{{ med.brand_name }}</span>
+                                <span class="text-[10px] font-black text-emerald-800 bg-emerald-100 px-2 py-0.5 rounded-full">
+                                    -{{ med.savings_percentage }}%
+                                </span>
+                            </div>
+                            <p class="text-teal-700 italic font-medium">{{ med.generic_name }} ({{ med.strength }})</p>
+                            <div class="flex items-center space-x-3 mt-1.5 text-slate-500 font-mono">
+                                <span>Branded: <strike>₹{{ med.branded_market_price }}</strike></span>
+                                <span>•</span>
+                                <span class="font-bold text-emerald-700">Jan Aushadhi: ₹{{ med.jan_aushadhi_price }}</span>
+                            </div>
+                        </div>
+                    </label>
+                {% endfor %}
+            </div>
+
+            <div class="mt-8 pt-6 border-t border-slate-200 flex flex-col sm:flex-row justify-between items-center gap-4">
+                <span class="text-xs text-slate-500">
+                    Calculations based on standard PMBJP National Pharmaceutical Pricing Authority (NPPA) benchmarks.
+                </span>
+                <button type="submit" class="bg-teal-700 hover:bg-teal-800 text-white font-black text-xs px-8 py-3.5 rounded-xl shadow transition">
+                    Recalculate Savings
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+    function selectAllMeds() {
+        document.querySelectorAll('.med-checkbox').forEach(cb => cb.checked = true);
+        document.getElementById('savings-form').submit();
+    }
+</script>
+{% endblock %}

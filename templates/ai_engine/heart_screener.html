@@ -1,0 +1,155 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Cardiovascular Heart Risk Screener - Swasthya Setu AI{% endblock %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto px-4 py-10">
+    <div class="mb-8">
+        <a href="{% url 'ai_engine:portal' %}" class="text-xs font-bold text-teal-700 hover:underline flex items-center mb-2">
+            <i class="fa-solid fa-arrow-left mr-1.5"></i> All AI Screening Tools
+        </a>
+        <h1 class="text-3xl font-black text-slate-900">Cardiovascular Heart Disease Risk Screener</h1>
+        <p class="text-xs sm:text-sm text-slate-500 mt-1">
+            Predicts the likelihood of coronary artery disease and hypertension risks.
+        </p>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+        <!-- Input Form -->
+        <div class="lg:col-span-6 bg-white rounded-3xl p-6 sm:p-8 border border-slate-200 shadow-xl">
+            <form method="post" class="space-y-4">
+                {% csrf_token %}
+
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Age *</label>
+                        <input type="number" name="age" value="52" min="18" max="100" required
+                               class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs focus:ring-2 focus:ring-red-600">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Gender *</label>
+                        <select name="gender" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs">
+                            <option value="1" selected>Male</option>
+                            <option value="0">Female</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Chest Discomfort / Pain Type *</label>
+                    <select name="chest_pain" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs">
+                        <option value="0">0 - None / Asymptomatic</option>
+                        <option value="1">1 - Mild / Atypical Chest Discomfort</option>
+                        <option value="2" selected>2 - Moderate Non-Anginal Tightness</option>
+                        <option value="3">3 - Typical Severe Angina / Pressure</option>
+                    </select>
+                </div>
+
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Resting BP (Systolic mmHg) *</label>
+                        <input type="number" name="resting_bp" value="142" required
+                               class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs focus:ring-2 focus:ring-red-600">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Serum Cholesterol (mg/dL) *</label>
+                        <input type="number" name="cholesterol" value="230" required
+                               class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs focus:ring-2 focus:ring-red-600">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Max Heart Rate Achieved</label>
+                        <input type="number" name="max_hr" value="135" required
+                               class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Exercise Induced Angina?</label>
+                        <select name="angina" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs">
+                            <option value="1" selected>Yes (Pain on climbing/walking)</option>
+                            <option value="0">No</option>
+                        </select>
+                    </div>
+                </div>
+
+                <button type="submit" class="w-full py-3.5 bg-red-600 hover:bg-red-700 text-white font-black rounded-xl shadow-lg transition text-xs uppercase tracking-wider">
+                    Evaluate Cardiovascular Risk
+                </button>
+            </form>
+        </div>
+
+        <!-- Result Box -->
+        <div class="lg:col-span-6">
+            {% if result %}
+                <div class="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200 shadow-xl space-y-6">
+                    <div class="flex items-center justify-between pb-4 border-b border-slate-200">
+                        <div>
+                            <span class="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Cardiology Model Result</span>
+                            <h3 class="text-xl font-black text-slate-900">Heart Health Assessment</h3>
+                        </div>
+                        <span class="text-xs font-black px-3 py-1 rounded-full uppercase
+                            {% if result.risk_level == 'HIGH' %}bg-red-100 text-red-800
+                            {% elif result.risk_level == 'MODERATE' %}bg-amber-100 text-amber-800
+                            {% else %}bg-emerald-100 text-emerald-800{% endif %}">
+                            {{ result.risk_level }} RISK
+                        </span>
+                    </div>
+
+                    <div class="text-center p-6 rounded-2xl 
+                        {% if result.risk_level == 'HIGH' %}bg-red-50 border border-red-200
+                        {% elif result.risk_level == 'MODERATE' %}bg-amber-50 border border-amber-200
+                        {% else %}bg-emerald-50 border border-emerald-200{% endif %}">
+                        <span class="text-xs font-bold text-slate-500 uppercase tracking-widest block">Cardiac Risk Probability</span>
+                        <span class="text-5xl font-black my-2 block
+                            {% if result.risk_level == 'HIGH' %}text-red-700
+                            {% elif result.risk_level == 'MODERATE' %}text-amber-700
+                            {% else %}text-emerald-700{% endif %}">
+                            {{ result.risk_score }}%
+                        </span>
+                        <p class="text-xs text-slate-600 max-w-sm mx-auto font-medium">
+                            {{ result.recommendation }}
+                        </p>
+                    </div>
+
+                    {% if result.contributing_factors %}
+                        <div>
+                            <h4 class="text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">Identified Risk Indicators:</h4>
+                            <ul class="space-y-1.5 text-xs text-slate-600">
+                                {% for factor in result.contributing_factors %}
+                                    <li class="flex items-start">
+                                        <i class="fa-solid fa-heart-crack text-red-500 mr-2 mt-0.5"></i>
+                                        <span>{{ factor }}</span>
+                                    </li>
+                                {% endfor %}
+                            </ul>
+                        </div>
+                    {% endif %}
+
+                    <div class="p-4 bg-teal-50 rounded-2xl border border-teal-200 text-xs space-y-2">
+                        <p class="text-teal-900 font-bold">Recommended Specialist: {{ result.specialist }}</p>
+                        <p class="text-teal-800">
+                            <strong>Jan Aushadhi Note:</strong> Generic Atorvastatin 20mg (cholesterol reducer) costs only ₹22 for 10 tablets at Jan Aushadhi (vs ₹185 branded Lipitor). Telmisartan 40mg (BP control) is ₹18 (vs ₹135 branded Telma).
+                        </p>
+                    </div>
+
+                    <a href="{% url 'appointments:book_appointment' %}" class="w-full inline-flex items-center justify-center bg-teal-700 hover:bg-teal-800 text-white font-bold text-xs py-3 rounded-xl shadow transition">
+                        Schedule Cardiology Consultation
+                    </a>
+                </div>
+            {% else %}
+                <div class="bg-white rounded-3xl p-8 border border-slate-200 shadow-sm text-center text-slate-400 space-y-3">
+                    <div class="w-16 h-16 rounded-2xl bg-red-50 text-red-600 flex items-center justify-center text-2xl mx-auto">
+                        <i class="fa-solid fa-heart-pulse"></i>
+                    </div>
+                    <h3 class="text-base font-bold text-slate-800">Awaiting Clinical Data</h3>
+                    <p class="text-xs text-slate-500 max-w-sm mx-auto">
+                        Input your blood pressure, cholesterol, and heart symptoms to compute your cardiovascular risk rating.
+                    </p>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

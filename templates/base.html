@@ -1,0 +1,281 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="{{ current_language }}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}{{ t.app_title }} - {{ t.tagline }}{% endblock %}</title>
+    
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        medical: {
+                            50: '#f0fdfa',
+                            100: '#ccfbf1',
+                            500: '#14b8a6',
+                            600: '#0d9488',
+                            700: '#0f766e',
+                            800: '#115e59',
+                            900: '#134e4a',
+                        },
+                        ayush: {
+                            green: '#16a34a',
+                            gold: '#d97706',
+                            blue: '#0284c7'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    
+    <!-- Custom Healthcare Styles -->
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Noto+Sans+Devanagari:wght@400;600;700&family=Mukta:wght@400;600;700&display=swap');
+        body {
+            font-family: 'Plus Jakarta Sans', 'Noto Sans Devanagari', 'Mukta', sans-serif;
+            background-color: #f8fafc;
+        }
+        .hero-pattern {
+            background-color: #0f766e;
+            background-image: radial-gradient(rgba(255, 255, 255, 0.15) 1px, transparent 1px);
+            background-size: 24px 24px;
+        }
+    </style>
+    {% block extra_head %}{% endblock %}
+</head>
+<body class="min-h-screen flex flex-col text-slate-800 antialiased">
+
+    <!-- Top Emergency & Government Ribbon -->
+    <div class="bg-slate-900 text-slate-300 text-xs py-2 px-4 border-b border-slate-800">
+        <div class="max-w-7xl mx-auto flex flex-wrap justify-between items-center gap-2">
+            <div class="flex items-center space-x-3">
+                <span class="inline-flex items-center text-emerald-400 font-semibold">
+                    <i class="fa-solid fa-shield-heart mr-1.5"></i> Ayushman Bharat Digital Mission (ABDM) Compatible
+                </span>
+                <span class="hidden md:inline text-slate-500">|</span>
+                <span class="hidden md:inline">Universal Free & Affordable Healthcare Initiative</span>
+            </div>
+            
+            <div class="flex items-center space-x-4">
+                <!-- Emergency Hotline -->
+                <a href="tel:108" class="inline-flex items-center bg-red-600 hover:bg-red-700 text-white px-2.5 py-0.5 rounded font-bold animate-pulse text-xs transition">
+                    <i class="fa-solid fa-phone-volume mr-1.5"></i> {{ t.emergency_call }} (Free Ambulance)
+                </a>
+                
+                <!-- Multilingual Switcher -->
+                <div class="flex items-center space-x-1 bg-slate-800 px-2 py-0.5 rounded border border-slate-700">
+                    <i class="fa-solid fa-language text-slate-400 mr-1"></i>
+                    {% for lang in available_languages %}
+                        <a href="{% url 'core:set_language' lang.code %}" 
+                           class="px-1.5 py-0.5 rounded text-xs transition {% if current_language == lang.code %}bg-teal-600 text-white font-bold{% else %}text-slate-300 hover:text-white{% endif %}">
+                            {{ lang.name }}
+                        </a>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Navigation Bar -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-50 shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center h-20">
+                <!-- Logo & Brand -->
+                <div class="flex items-center space-x-3">
+                    <a href="{% url 'core:home' %}" class="flex items-center space-x-3">
+                        <div class="w-12 h-12 rounded-xl bg-gradient-to-tr from-teal-700 to-emerald-500 flex items-center justify-center text-white shadow-md shadow-teal-500/20">
+                            <i class="fa-solid fa-hand-holding-medical text-2xl"></i>
+                        </div>
+                        <div>
+                            <span class="text-2xl font-extrabold tracking-tight text-teal-800 flex items-center">
+                                Swasthya<span class="text-emerald-600">Setu</span>
+                                <span class="ml-2 text-xs font-semibold px-2 py-0.5 rounded-full bg-teal-100 text-teal-800">स्वास्थ्य सेतु</span>
+                            </span>
+                            <p class="text-xs text-slate-500 hidden sm:block font-medium">{{ t.tagline }}</p>
+                        </div>
+                    </a>
+                </div>
+
+                <!-- Desktop Menu -->
+                <nav class="hidden lg:flex items-center space-x-6 text-sm font-semibold text-slate-600">
+                    <a href="{% url 'core:home' %}" class="hover:text-teal-700 transition flex items-center">
+                        <i class="fa-solid fa-house mr-1.5 text-slate-400"></i> {{ t.home }}
+                    </a>
+                    
+                    {% if user.is_authenticated and user.is_doctor %}
+                        <a href="{% url 'appointments:doctor_queue' %}" class="hover:text-teal-700 transition flex items-center text-teal-700 font-bold">
+                            <i class="fa-solid fa-user-doctor mr-1.5 text-teal-600"></i> Doctor OPD Queue
+                        </a>
+                    {% else %}
+                        <a href="{% url 'appointments:book_appointment' %}" class="hover:text-teal-700 transition flex items-center">
+                            <i class="fa-solid fa-calendar-check mr-1.5 text-slate-400"></i> {{ t.appointments }}
+                        </a>
+                    {% endif %}
+
+                    <a href="{% url 'telemedicine:lobby' %}" class="hover:text-teal-700 transition flex items-center font-bold text-teal-800">
+                        <i class="fa-solid fa-video mr-1.5 text-teal-600"></i> {{ t.telemedicine }}
+                        <span class="ml-1.5 px-1.5 py-0.5 text-[9px] bg-red-600 text-white font-black rounded-full uppercase tracking-wider animate-pulse">WebRTC</span>
+                    </a>
+
+                    <a href="{% url 'records:records_index' %}" class="hover:text-teal-700 transition flex items-center">
+                        <i class="fa-solid fa-file-waveform mr-1.5 text-slate-400"></i> {{ t.records }}
+                    </a>
+
+                    <a href="{% url 'ai_engine:portal' %}" class="hover:text-teal-700 transition flex items-center text-amber-600 font-bold">
+                        <i class="fa-solid fa-wand-magic-sparkles mr-1.5 text-amber-500"></i> {{ t.ai_checker }}
+                    </a>
+
+                    <a href="{% url 'medicines:catalog' %}" class="hover:text-teal-700 transition flex items-center">
+                        <i class="fa-solid fa-pills mr-1.5 text-slate-400"></i> {{ t.generic_medicines }}
+                    </a>
+
+                    <a href="{% url 'locator:index' %}" class="hover:text-teal-700 transition flex items-center">
+                        <i class="fa-solid fa-hospital mr-1.5 text-slate-400"></i> {{ t.locator }}
+                    </a>
+
+                    <a href="{% url 'analytics:dashboard' %}" class="hover:text-teal-700 transition flex items-center">
+                        <i class="fa-solid fa-chart-line mr-1.5 text-slate-400"></i> {{ t.analytics }}
+                    </a>
+                </nav>
+
+                <!-- Auth Buttons / User Profile -->
+                <div class="flex items-center space-x-3">
+                    {% if user.is_authenticated %}
+                        <div class="flex items-center space-x-2">
+                            <a href="{% url 'core:dashboard' %}" class="inline-flex items-center px-3.5 py-2 rounded-lg bg-teal-50 border border-teal-200 text-teal-800 text-sm font-bold hover:bg-teal-100 transition shadow-sm">
+                                <i class="fa-solid fa-circle-user mr-2 text-teal-600 text-base"></i>
+                                <span>{{ user.first_name|default:user.username }}</span>
+                                <span class="ml-2 text-xs bg-teal-200 text-teal-900 px-1.5 py-0.5 rounded font-medium">{{ user.get_role_display|slice:":12" }}</span>
+                            </a>
+                            <a href="{% url 'accounts:logout' %}" class="p-2 text-slate-500 hover:text-red-600 rounded-lg hover:bg-slate-100 transition" title="{{ t.logout }}">
+                                <i class="fa-solid fa-arrow-right-from-bracket"></i>
+                            </a>
+                        </div>
+                    {% else %}
+                        <a href="{% url 'accounts:login' %}" class="text-sm font-semibold text-slate-700 hover:text-teal-700 px-3 py-2 transition">
+                            {{ t.login }}
+                        </a>
+                        <a href="{% url 'accounts:register_patient' %}" class="inline-flex items-center bg-teal-700 hover:bg-teal-800 text-white text-sm font-bold px-4 py-2.5 rounded-lg shadow-sm hover:shadow transition">
+                            <i class="fa-solid fa-user-plus mr-1.5"></i> {{ t.register }}
+                        </a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Global Messages / Toast Alerts -->
+    {% if messages %}
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-4 w-full">
+            {% for message in messages %}
+                <div class="p-4 rounded-xl border flex items-center justify-between shadow-sm mb-3 
+                    {% if message.tags == 'error' %}bg-red-50 border-red-200 text-red-800
+                    {% elif message.tags == 'success' %}bg-emerald-50 border-emerald-200 text-emerald-800
+                    {% elif message.tags == 'warning' %}bg-amber-50 border-amber-200 text-amber-800
+                    {% else %}bg-blue-50 border-blue-200 text-blue-800{% endif %}">
+                    <div class="flex items-center space-x-3">
+                        {% if message.tags == 'error' %}<i class="fa-solid fa-circle-xmark text-red-600 text-lg"></i>
+                        {% elif message.tags == 'success' %}<i class="fa-solid fa-circle-check text-emerald-600 text-lg"></i>
+                        {% elif message.tags == 'warning' %}<i class="fa-solid fa-triangle-exclamation text-amber-600 text-lg"></i>
+                        {% else %}<i class="fa-solid fa-circle-info text-blue-600 text-lg"></i>{% endif %}
+                        <span class="font-medium text-sm">{{ message }}</span>
+                    </div>
+                    <button onclick="this.parentElement.remove()" class="text-slate-400 hover:text-slate-600 text-sm">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                </div>
+            {% endfor %}
+        </div>
+    {% endif %}
+
+    <!-- Main Content Area -->
+    <main class="flex-grow">
+        {% block content %}{% endblock %}
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-slate-900 text-slate-400 text-sm border-t border-slate-800 mt-16">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-8">
+                <!-- Col 1: Mission -->
+                <div class="space-y-4">
+                    <div class="flex items-center space-x-2 text-white">
+                        <div class="w-9 h-9 rounded-lg bg-teal-600 flex items-center justify-center text-white">
+                            <i class="fa-solid fa-hand-holding-medical"></i>
+                        </div>
+                        <span class="text-xl font-bold tracking-tight">Swasthya Setu</span>
+                    </div>
+                    <p class="text-xs text-slate-400 leading-relaxed">
+                        A unified, inclusive digital health ecosystem bridging urban specialists with rural primary healthcare. 
+                        Zero queues, paperless records, affordable Jan Aushadhi generic medicines, and AI early risk diagnosis for all Indians.
+                    </p>
+                    <div class="flex items-center space-x-3 text-emerald-400 text-xs">
+                        <i class="fa-solid fa-circle-check"></i>
+                        <span>100% Free Government Hospital Mode</span>
+                    </div>
+                </div>
+
+                <!-- Col 2: Patient Services -->
+                <div>
+                    <h4 class="text-white font-semibold text-sm mb-4 uppercase tracking-wider">Patient Modules</h4>
+                    <ul class="space-y-2 text-xs">
+                        <li><a href="{% url 'telemedicine:lobby' %}" class="hover:text-teal-400 transition font-bold text-emerald-400 flex items-center"><i class="fa-solid fa-video mr-1.5 text-xs text-red-400"></i> WebRTC Video Tele-Consultation</a></li>
+                        <li><a href="{% url 'appointments:book_appointment' %}" class="hover:text-teal-400 transition">Online OPD Queue & Slots</a></li>
+                        <li><a href="{% url 'records:records_index' %}" class="hover:text-teal-400 transition">Digital Health Records (EHR)</a></li>
+                        <li><a href="{% url 'ai_engine:portal' %}" class="hover:text-teal-400 transition">AI Health Risk Screener</a></li>
+                        <li><a href="{% url 'medicines:catalog' %}" class="hover:text-teal-400 transition">Jan Aushadhi Generic Finder</a></li>
+                        <li><a href="{% url 'medicines:calculator' %}" class="hover:text-teal-400 transition">Medicine Cost Savings Calculator</a></li>
+                    </ul>
+                </div>
+
+                <!-- Col 3: Healthcare Providers -->
+                <div>
+                    <h4 class="text-white font-semibold text-sm mb-4 uppercase tracking-wider">Medical Network</h4>
+                    <ul class="space-y-2 text-xs">
+                        <li><a href="{% url 'locator:index' %}" class="hover:text-teal-400 transition">Primary Health Centres (PHC)</a></li>
+                        <li><a href="{% url 'locator:index' %}?type=JAN_AUSHADHI" class="hover:text-teal-400 transition">PM Jan Aushadhi Kendras</a></li>
+                        <li><a href="{% url 'locator:index' %}?type=DISTRICT_HOSPITAL" class="hover:text-teal-400 transition">District Civil Hospitals</a></li>
+                        <li><a href="{% url 'accounts:register_doctor' %}" class="hover:text-teal-400 transition">Join as Doctor / Teleconsultant</a></li>
+                        <li><a href="{% url 'analytics:dashboard' %}" class="hover:text-teal-400 transition">Admin Health Analytics</a></li>
+                    </ul>
+                </div>
+
+                <!-- Col 4: Emergency Lifelines -->
+                <div class="space-y-3">
+                    <h4 class="text-white font-semibold text-sm mb-4 uppercase tracking-wider">National Helplines</h4>
+                    <div class="p-3 bg-slate-800 rounded-lg border border-slate-700">
+                        <p class="text-xs text-slate-300 font-bold flex items-center text-red-400">
+                            <i class="fa-solid fa-phone-volume mr-2"></i> Ambulance / Emergency: 108
+                        </p>
+                        <p class="text-xs text-slate-400 mt-1">Free 24x7 Emergency Medical Response</p>
+                    </div>
+                    <div class="p-3 bg-slate-800 rounded-lg border border-slate-700">
+                        <p class="text-xs text-slate-300 font-bold flex items-center text-teal-400">
+                            <i class="fa-solid fa-kit-medical mr-2"></i> Jan Aushadhi Helpline: 1800-180-8080
+                        </p>
+                        <p class="text-xs text-slate-400 mt-1">Generic medicine availability and Kendra locations</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="border-t border-slate-800 mt-8 pt-6 flex flex-col md:flex-row justify-between items-center text-xs text-slate-500">
+                <p>© 2026 Swasthya Setu Digital Healthcare Platform. Built for Universal Health Coverage in India.</p>
+                <div class="flex space-x-6 mt-4 md:mt-0">
+                    <span class="hover:text-slate-400">Privacy & Health Data Protection</span>
+                    <span class="hover:text-slate-400">Ayushman Bharat Compliance</span>
+                    <span class="hover:text-slate-400">Terms of Service</span>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    {% block extra_scripts %}{% endblock %}
+</body>
+</html>

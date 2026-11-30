@@ -1,0 +1,138 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Medical Profile & Emergency Data - Swasthya Setu{% endblock %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto px-4 py-8">
+    <div class="mb-6">
+        <span class="text-xs font-bold text-teal-700 bg-teal-100 px-3 py-1 rounded-full uppercase">Health ID Details</span>
+        <h1 class="text-2xl font-black text-slate-900 mt-2">Manage Patient Medical Profile</h1>
+        <p class="text-xs text-slate-500">
+            Keep your emergency contact details, allergies, and chronic conditions updated so doctors have accurate info during emergencies.
+        </p>
+    </div>
+
+    <div class="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200 shadow-xl">
+        <form method="post" class="space-y-6">
+            {% csrf_token %}
+
+            {% if form.errors %}
+                <div class="p-4 rounded-xl bg-red-50 border border-red-200 text-red-800 text-xs">
+                    {{ form.errors }}
+                </div>
+            {% endif %}
+
+            <!-- Emergency Lifesaver Data -->
+            <div class="space-y-4">
+                <h3 class="text-xs font-bold text-red-600 uppercase tracking-wider border-b border-red-100 pb-2 flex items-center">
+                    <i class="fa-solid fa-triangle-exclamation mr-1.5"></i> Critical Emergency Data (Reflected on Emergency QR)
+                </h3>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Blood Group *</label>
+                        {{ form.blood_group }}
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Drug & Substance Allergies</label>
+                        {{ form.allergies }}
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Chronic Medical Conditions</label>
+                        {{ form.chronic_conditions }}
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Ongoing Daily Medications</label>
+                        {{ form.ongoing_medications }}
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Emergency Contact Name *</label>
+                        {{ form.emergency_contact_name }}
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Emergency Contact Phone *</label>
+                        {{ form.emergency_contact_phone }}
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Relationship *</label>
+                        {{ form.emergency_contact_relation }}
+                    </div>
+                </div>
+            </div>
+
+            <!-- Demographics & Location -->
+            <div class="space-y-4 pt-4">
+                <h3 class="text-xs font-bold text-slate-400 uppercase tracking-wider border-b pb-2">Location & Address</h3>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Street Address</label>
+                    {{ form.address }}
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-4 gap-4">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Village / City</label>
+                        {{ form.village_or_city }}
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 uppercase mb-1">District</label>
+                        {{ form.district }}
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 uppercase mb-1">State</label>
+                        {{ form.state }}
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Pin Code</label>
+                        {{ form.pincode }}
+                    </div>
+                </div>
+            </div>
+
+            <!-- Ayushman Bharat & BPL -->
+            <div class="space-y-3 pt-4">
+                <h3 class="text-xs font-bold text-slate-400 uppercase tracking-wider border-b pb-2">Government Scheme Coverage</h3>
+
+                <div class="p-4 rounded-xl bg-emerald-50 border border-emerald-200 space-y-2">
+                    <div class="flex items-center space-x-2">
+                        {{ form.has_ayushman_bharat_card }}
+                        <label for="{{ form.has_ayushman_bharat_card.id_for_label }}" class="text-xs font-bold text-emerald-900">
+                            Ayushman Bharat PM-JAY Golden Card Holder (Free Care Eligible)
+                        </label>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-emerald-900 uppercase mb-1">Ayushman Card Number (if applicable)</label>
+                        {{ form.ayushman_card_number }}
+                    </div>
+                    <div class="flex items-center space-x-2 pt-2">
+                        {{ form.is_bpl_card_holder }}
+                        <label for="{{ form.is_bpl_card_holder.id_for_label }}" class="text-xs font-bold text-emerald-900">
+                            Below Poverty Line (BPL) Yellow Card Holder
+                        </label>
+                    </div>
+                </div>
+            </div>
+
+            <button type="submit" class="w-full py-3.5 bg-teal-700 hover:bg-teal-800 text-white font-black rounded-xl shadow-lg transition text-xs uppercase tracking-wider">
+                Update Medical Profile & Refresh Emergency QR
+            </button>
+        </form>
+    </div>
+</div>
+
+<script>
+    document.querySelectorAll('input:not([type="checkbox"]):not([type="radio"]), select, textarea').forEach(el => {
+        el.className = 'w-full px-3.5 py-2 rounded-xl border border-slate-300 text-xs focus:outline-none focus:ring-2 focus:ring-teal-600 focus:border-transparent';
+    });
+    document.querySelectorAll('input[type="checkbox"]').forEach(el => {
+        el.className = 'w-4 h-4 text-teal-600 rounded border-slate-300 focus:ring-teal-500';
+    });
+</script>
+{% endblock %}

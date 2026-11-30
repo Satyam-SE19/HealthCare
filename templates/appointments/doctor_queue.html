@@ -1,0 +1,191 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Doctor OPD Queue & Chamber Management - Swasthya Setu{% endblock %}
+
+{% block content %}
+<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+    <!-- Doctor Header Bar -->
+    <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm mb-8 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+        <div>
+            <div class="flex items-center space-x-2">
+                <span class="text-xs font-bold text-teal-700 bg-teal-100 px-3 py-0.5 rounded-full uppercase">OPD Chamber Controller</span>
+                <span class="text-xs text-slate-400">Reg No: {{ doctor.medical_registration_number }}</span>
+            </div>
+            <h1 class="text-2xl font-black text-slate-900 mt-1">Dr. {{ doctor.user.get_full_name }}</h1>
+            <p class="text-xs text-slate-500">
+                {{ doctor.get_specialization_display }} • {{ doctor.qualification }} • 
+                <strong class="text-teal-800">{{ doctor.hospital_name }}</strong>
+            </p>
+        </div>
+
+        <!-- Date Filter Form -->
+        <form method="get" class="flex items-center space-x-2 bg-slate-50 p-2 rounded-xl border border-slate-200">
+            <label class="text-xs font-bold text-slate-500 uppercase">Date:</label>
+            <input type="date" name="date" value="{{ target_date|date:'Y-m-d' }}" 
+                   class="px-2 py-1 rounded border border-slate-300 text-xs focus:ring-teal-500">
+            <button type="submit" class="bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold px-3 py-1.5 rounded transition">
+                Load Queue
+            </button>
+        </form>
+    </div>
+
+    <!-- Active In-Chamber Patient Banner -->
+    <div class="mb-8">
+        <h2 class="text-xs font-bold text-slate-400 uppercase tracking-widest mb-3 flex items-center">
+            <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-ping mr-2"></span>
+            Currently In Consultation Chamber
+        </h2>
+
+        {% if in_progress %}
+            <div class="bg-gradient-to-r from-teal-900 via-teal-800 to-emerald-900 rounded-3xl p-6 sm:p-8 text-white shadow-xl">
+                <div class="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-6">
+                    <div class="space-y-3">
+                        <div class="flex items-center space-x-3">
+                            <span class="bg-amber-400 text-slate-950 text-xs font-black px-3 py-1 rounded-full uppercase font-mono">
+                                Token: {{ in_progress.token_number }}
+                            </span>
+                            <span class="text-xs text-teal-200 font-semibold">
+                                {{ in_progress.get_consultation_type_display }}
+                            </span>
+                        </div>
+
+                        <div>
+                            <h3 class="text-2xl sm:text-3xl font-black">
+                                {{ in_progress.patient.user.get_full_name }}
+                            </h3>
+                            <p class="text-xs text-teal-200 mt-0.5">
+                                Blood Group: <strong class="text-red-300">{{ in_progress.patient.blood_group }}</strong> | 
+                                Village: {{ in_progress.patient.village_or_city }}, {{ in_progress.patient.district }} |
+                                {% if in_progress.patient.has_ayushman_bharat_card %}
+                                    <span class="text-emerald-300 font-bold"><i class="fa-solid fa-shield-halved mr-1"></i> Ayushman Bharat Eligible</span>
+                                {% endif %}
+                            </p>
+                        </div>
+
+                        <!-- Symptoms & Allergies -->
+                        <div class="p-3 bg-white/10 rounded-xl border border-white/15 text-xs text-teal-50 max-w-xl">
+                            <p><strong>Chief Complaints:</strong> {{ in_progress.symptoms }}</p>
+                            {% if in_progress.patient.allergies %}
+                                <p class="mt-1 text-amber-300 font-bold">⚠️ Drug Allergies: {{ in_progress.patient.allergies }}</p>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <!-- Consultation Action Buttons -->
+                    <div class="flex flex-col sm:flex-row lg:flex-col gap-3 w-full lg:w-auto shrink-0">
+                        <a href="{% url 'records:create_prescription' in_progress.id %}" class="inline-flex items-center justify-center bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-black text-xs px-5 py-3 rounded-xl shadow-lg transition">
+                            <i class="fa-solid fa-prescription mr-2 text-sm"></i> Write Digital Prescription
+                        </a>
+
+                        <a href="{% url 'records:records_index' %}?patient_id={{ in_progress.patient.id }}" class="inline-flex items-center justify-center bg-white/10 hover:bg-white/20 text-white font-bold text-xs px-5 py-3 rounded-xl border border-white/20 transition">
+                            <i class="fa-solid fa-file-waveform mr-2 text-sm"></i> View Full EHR Medical History
+                        </a>
+
+                        <a href="{% url 'telemedicine:start_instant_call_appointment' in_progress.id %}" class="inline-flex items-center justify-center bg-teal-600 hover:bg-teal-700 text-white font-black text-xs px-5 py-3 rounded-xl shadow transition">
+                            <i class="fa-solid fa-video mr-2 text-sm text-emerald-300"></i> Start WebRTC Video Call
+                        </a>
+
+                        <a href="{% url 'appointments:update_status' in_progress.token_number 'COMPLETED' %}" class="inline-flex items-center justify-center bg-slate-900/60 hover:bg-slate-900 text-slate-200 font-bold text-xs px-5 py-2.5 rounded-xl border border-white/10 transition">
+                            <i class="fa-solid fa-check mr-2"></i> Conclude Consultation
+                        </a>
+                    </div>
+                </div>
+            </div>
+        {% else %}
+            <div class="bg-white rounded-2xl p-8 text-center border border-dashed border-slate-300 text-slate-400">
+                <i class="fa-solid fa-user-doctor text-4xl mb-2 text-slate-300"></i>
+                <p class="text-sm font-bold text-slate-700">Chamber is currently clear</p>
+                <p class="text-xs text-slate-500 mt-1">Click "Call Next Patient" below to begin next OPD consultation.</p>
+            </div>
+        {% endif %}
+    </div>
+
+    <!-- Waiting Queue Table -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+        <!-- Waiting Patients -->
+        <div class="lg:col-span-8 bg-white rounded-2xl border border-slate-200 shadow-sm p-6">
+            <div class="flex justify-between items-center mb-6">
+                <div>
+                    <h3 class="text-lg font-bold text-slate-900">Waiting Queue ({{ waiting_queue.count }} Patients)</h3>
+                    <p class="text-xs text-slate-500">Ordered by arrival and token queue sequence.</p>
+                </div>
+                {% if waiting_queue %}
+                    {% with next_patient=waiting_queue.first %}
+                        <a href="{% url 'appointments:update_status' next_patient.token_number 'IN_PROGRESS' %}" class="inline-flex items-center bg-teal-700 hover:bg-teal-800 text-white text-xs font-black px-4 py-2 rounded-xl shadow transition animate-pulse">
+                            <i class="fa-solid fa-bell mr-1.5"></i> Call Next (#{{ next_patient.token_number }})
+                        </a>
+                    {% endwith %}
+                {% endif %}
+            </div>
+
+            {% if waiting_queue %}
+                <div class="space-y-3">
+                    {% for appt in waiting_queue %}
+                        <div class="p-4 rounded-xl border border-slate-200 bg-slate-50/50 hover:bg-slate-50 transition flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+                            <div class="space-y-1">
+                                <div class="flex items-center space-x-2">
+                                    <span class="w-6 h-6 rounded-full bg-teal-700 text-white text-xs font-bold flex items-center justify-center">
+                                        {{ appt.queue_position }}
+                                    </span>
+                                    <span class="font-mono text-xs font-bold text-teal-900 bg-teal-100 px-2 py-0.5 rounded">
+                                        {{ appt.token_number }}
+                                    </span>
+                                    <span class="text-xs font-semibold text-slate-500">
+                                        {{ appt.get_consultation_type_display }}
+                                    </span>
+                                </div>
+                                <h4 class="text-sm font-bold text-slate-900 mt-1">{{ appt.patient.user.get_full_name }}</h4>
+                                <p class="text-xs text-slate-500">
+                                    {{ appt.patient.village_or_city }} • Blood: <strong class="text-red-600">{{ appt.patient.blood_group }}</strong> •
+                                    Complaints: "{{ appt.symptoms|truncatechars:50 }}"
+                                </p>
+                            </div>
+
+                            <div class="flex items-center space-x-2 w-full sm:w-auto">
+                                <a href="{% url 'records:records_index' %}?patient_id={{ appt.patient.id }}" class="flex-1 sm:flex-initial text-center bg-white hover:bg-slate-100 text-slate-700 text-xs font-bold px-3 py-2 rounded-lg border border-slate-200 transition">
+                                    History
+                                </a>
+                                <a href="{% url 'telemedicine:start_instant_call_appointment' appt.id %}" class="flex-1 sm:flex-initial text-center bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold px-3 py-2 rounded-lg shadow-sm transition" title="Start WebRTC Video Call">
+                                    <i class="fa-solid fa-video text-emerald-300"></i> Video Call
+                                </a>
+                                <a href="{% url 'appointments:update_status' appt.token_number 'IN_PROGRESS' %}" class="flex-1 sm:flex-initial text-center bg-teal-700 hover:bg-teal-800 text-white text-xs font-black px-4 py-2 rounded-lg shadow-sm transition">
+                                    Call In
+                                </a>
+                            </div>
+                        </div>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <p class="text-xs text-slate-400 text-center py-8">No more waiting patients for this date.</p>
+            {% endif %}
+        </div>
+
+        <!-- Completed Patients Today -->
+        <div class="lg:col-span-4 bg-white rounded-2xl border border-slate-200 shadow-sm p-6">
+            <h3 class="text-sm font-bold text-slate-900 mb-4">Completed Consultations ({{ completed_today.count }})</h3>
+            
+            {% if completed_today %}
+                <div class="space-y-3">
+                    {% for comp in completed_today %}
+                        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs">
+                            <div class="flex justify-between items-center">
+                                <span class="font-bold text-slate-900">{{ comp.patient.user.get_full_name }}</span>
+                                <span class="text-emerald-700 font-bold bg-emerald-50 px-2 py-0.5 rounded">Completed</span>
+                            </div>
+                            <p class="text-slate-500 text-[11px] mt-1 font-mono">Token: {{ comp.token_number }}</p>
+                            {% if comp.prescription %}
+                                <a href="{% url 'records:prescription_detail' comp.prescription.id %}" class="text-teal-700 font-bold hover:underline block mt-1">
+                                    View Issued Prescription →
+                                </a>
+                            {% endif %}
+                        </div>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <p class="text-xs text-slate-400 text-center py-6">No completed consultations yet today.</p>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

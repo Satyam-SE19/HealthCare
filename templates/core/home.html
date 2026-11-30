@@ -1,0 +1,445 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Swasthya Setu - Unified Digital Health Platform for Every Citizen{% endblock %}
+
+{% block content %}
+<!-- Hero Section -->
+<section class="hero-pattern text-white py-16 lg:py-24 relative overflow-hidden">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
+            <div class="lg:col-span-7 space-y-6">
+                <!-- Badge -->
+                <div class="inline-flex items-center space-x-2 bg-emerald-500/20 border border-emerald-400/40 px-3 py-1.5 rounded-full text-emerald-300 text-xs font-semibold backdrop-blur-sm">
+                    <i class="fa-solid fa-certificate"></i>
+                    <span>National Rural & Urban Universal Health Platform</span>
+                </div>
+                
+                <h1 class="text-4xl sm:text-5xl lg:text-6xl font-black tracking-tight leading-tight">
+                    Quality Healthcare for <br>
+                    <span class="text-emerald-400 underline decoration-amber-400 decoration-wavy decoration-2">Every Patient</span>, Rich or Poor.
+                </h1>
+                
+                <p class="text-slate-200 text-base sm:text-lg leading-relaxed max-w-2xl font-normal">
+                    Ending 5-hour hospital queues, scattered paper records, and expensive medicines. 
+                    Swasthya Setu bridges remote Indian villages with government hospitals, generic Jan Aushadhi pharmacies, and AI-powered early health screenings.
+                </p>
+
+                <!-- Action CTA Group -->
+                <div class="flex flex-wrap gap-4 pt-2">
+                    <a href="{% url 'appointments:book_appointment' %}" class="inline-flex items-center bg-emerald-500 hover:bg-emerald-600 text-slate-900 font-extrabold px-6 py-3.5 rounded-xl shadow-lg shadow-emerald-500/25 transition transform hover:-translate-y-0.5 text-base">
+                        <i class="fa-solid fa-calendar-check mr-2 text-lg"></i> {{ t.book_now }}
+                    </a>
+
+                    <a href="{% url 'telemedicine:lobby' %}" class="inline-flex items-center bg-teal-600 hover:bg-teal-700 text-white font-extrabold px-6 py-3.5 rounded-xl shadow-lg shadow-teal-500/25 transition transform hover:-translate-y-0.5 text-base">
+                        <i class="fa-solid fa-video mr-2 text-emerald-300 text-lg"></i> WebRTC Tele-Consult
+                    </a>
+                    
+                    <a href="{% url 'ai_engine:portal' %}" class="inline-flex items-center bg-white/10 hover:bg-white/20 text-white font-bold px-6 py-3.5 rounded-xl border border-white/20 backdrop-blur-sm transition text-base">
+                        <i class="fa-solid fa-wand-magic-sparkles mr-2 text-amber-400 text-lg"></i> {{ t.check_risk }}
+                    </a>
+
+                    <a href="{% url 'medicines:catalog' %}" class="inline-flex items-center bg-white/10 hover:bg-white/20 text-white font-bold px-6 py-3.5 rounded-xl border border-white/20 backdrop-blur-sm transition text-base">
+                        <i class="fa-solid fa-pills mr-2 text-teal-300 text-lg"></i> {{ t.find_medicine }}
+                    </a>
+                </div>
+
+                <!-- Trust Badges -->
+                <div class="grid grid-cols-3 gap-4 pt-6 border-t border-teal-800/80 text-xs text-teal-200">
+                    <div class="flex items-center space-x-2">
+                        <i class="fa-solid fa-circle-check text-emerald-400 text-base"></i>
+                        <span>Zero Wait Time OPD Tokens</span>
+                    </div>
+                    <div class="flex items-center space-x-2">
+                        <i class="fa-solid fa-circle-check text-emerald-400 text-base"></i>
+                        <span>Save up to 90% on Drugs</span>
+                    </div>
+                    <div class="flex items-center space-x-2">
+                        <i class="fa-solid fa-circle-check text-emerald-400 text-base"></i>
+                        <span>Hindi, Punjabi & English</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Hero Card: Live Interactive Lifesaver & Registered Doctor / Token View -->
+            <div class="lg:col-span-5">
+                <div class="bg-white rounded-2xl p-6 sm:p-8 text-slate-800 shadow-2xl border border-slate-100 relative">
+                    <!-- Top Ribbon -->
+                    <div class="flex items-center justify-between pb-4 border-b border-slate-100">
+                        <div class="flex items-center space-x-2">
+                            <span class="w-3 h-3 rounded-full bg-emerald-500 animate-ping"></span>
+                            <span class="text-xs font-bold text-emerald-700 tracking-wider uppercase">Live OPD & Teleconsult Status</span>
+                        </div>
+                        <span class="text-xs bg-slate-100 text-slate-600 px-2 py-1 rounded font-semibold">Ayushman Network</span>
+                    </div>
+
+                    {% if active_user_appointment %}
+                        <!-- Real Active Patient Token Card -->
+                        <div class="my-6 p-5 rounded-2xl bg-gradient-to-br from-teal-50 to-emerald-50 border-2 border-teal-300 text-center">
+                            <div class="flex justify-between items-center mb-2">
+                                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-200 text-emerald-900 uppercase">
+                                    Your Registered Token
+                                </span>
+                                <span class="text-xs font-mono font-bold text-slate-500">
+                                    {{ active_user_appointment.appointment_date }}
+                                </span>
+                            </div>
+                            <h3 class="text-3xl font-black text-teal-900 my-1 font-mono tracking-tight">{{ active_user_appointment.token_number }}</h3>
+                            <p class="text-xs text-teal-800 font-semibold">
+                                Dr. {{ active_user_appointment.doctor.user.get_full_name }} ({{ active_user_appointment.doctor.get_specialization_display }})
+                            </p>
+                            <div class="flex justify-center items-center space-x-4 mt-3 text-xs text-slate-600">
+                                <div>
+                                    <span class="font-bold text-teal-800">Queue Position:</span> #{{ active_user_appointment.queue_position }} in line
+                                </div>
+                                <div class="w-1 h-1 bg-slate-300 rounded-full"></div>
+                                <div>
+                                    <span class="font-bold text-emerald-700">Wait:</span> ~{{ active_user_appointment.estimated_wait_time_minutes }} mins
+                                </div>
+                            </div>
+                            <div class="mt-4 pt-3 border-t border-teal-200/60 flex gap-2">
+                                <a href="{% url 'appointments:appointment_detail' active_user_appointment.token_number %}" class="flex-1 bg-teal-700 hover:bg-teal-800 text-white font-bold text-xs py-2 rounded-xl transition text-center">
+                                    Track Live Queue
+                                </a>
+                                {% if active_user_appointment.consultation_type == 'TELEMEDICINE' %}
+                                    <a href="{% url 'telemedicine:start_instant_call_appointment' active_user_appointment.id %}" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs py-2 rounded-xl transition text-center flex items-center justify-center">
+                                        <i class="fa-solid fa-video mr-1 text-xs"></i> Join Call
+                                    </a>
+                                {% endif %}
+                            </div>
+                        </div>
+                    {% else %}
+                        <!-- Available Registered Doctors WebRTC Quick Launch -->
+                        <div class="my-5 p-4 rounded-2xl bg-gradient-to-br from-slate-50 to-teal-50 border border-teal-200">
+                            <div class="flex items-center justify-between mb-3">
+                                <span class="text-xs font-black text-teal-900 uppercase tracking-wider flex items-center">
+                                    <i class="fa-solid fa-user-doctor text-teal-600 mr-1.5"></i> Registered Doctors On Duty
+                                </span>
+                                <span class="text-[10px] bg-emerald-100 text-emerald-800 font-bold px-2 py-0.5 rounded-full">WebRTC Ready</span>
+                            </div>
+
+                            {% if featured_doctors %}
+                                <div class="space-y-2">
+                                    {% for doc in featured_doctors|slice:":2" %}
+                                        <div class="p-2.5 bg-white rounded-xl border border-slate-200 flex items-center justify-between shadow-sm">
+                                            <div class="flex items-center space-x-2.5">
+                                                <div class="w-8 h-8 rounded-lg bg-teal-100 text-teal-800 flex items-center justify-center font-bold text-xs">
+                                                    Dr
+                                                </div>
+                                                <div>
+                                                    <h5 class="text-xs font-extrabold text-slate-900 leading-tight">Dr. {{ doc.user.get_full_name }}</h5>
+                                                    <p class="text-[11px] text-teal-700 font-medium">{{ doc.get_specialization_display }}</p>
+                                                </div>
+                                            </div>
+                                            <a href="{% url 'telemedicine:start_instant_call' doc.id %}" class="bg-teal-600 hover:bg-teal-700 text-white text-[11px] font-bold px-2.5 py-1.5 rounded-lg flex items-center transition shadow-sm" title="Start WebRTC Video Call">
+                                                <i class="fa-solid fa-video mr-1 text-[10px] text-emerald-300"></i> Video Call
+                                            </a>
+                                        </div>
+                                    {% endfor %}
+                                </div>
+                            {% endif %}
+
+                            <a href="{% url 'telemedicine:lobby' %}" class="mt-3 block text-center text-xs font-bold text-teal-700 hover:text-teal-800 hover:underline">
+                                View All Available Doctors & Teleconsult Lobby →
+                            </a>
+                        </div>
+                    {% endif %}
+
+                    <!-- Emergency QR Preview Teaser -->
+                    <div class="p-4 rounded-xl bg-red-50 border border-red-200 flex items-center space-x-4">
+                        <div class="w-12 h-12 bg-red-600 text-white rounded-lg flex items-center justify-center text-xl shrink-0">
+                            <i class="fa-solid fa-qrcode"></i>
+                        </div>
+                        <div class="flex-grow">
+                            <h4 class="text-xs font-bold text-red-900 uppercase">Emergency QR Medical Card</h4>
+                            <p class="text-xs text-red-700 mt-0.5">Instant blood group, drug allergies & emergency contacts if unconscious.</p>
+                        </div>
+                        <a href="{% url 'accounts:register_patient' %}" class="text-xs font-bold text-red-700 hover:text-red-900 underline whitespace-nowrap">
+                            Get Free Card →
+                        </a>
+                    </div>
+
+                    <!-- Generic Medicine Quick Teaser -->
+                    <div class="mt-4 pt-4 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
+                        <span>Avg. Medicine Savings: <strong class="text-emerald-600 font-bold">84% Off</strong></span>
+                        <a href="{% url 'medicines:calculator' %}" class="text-teal-700 font-semibold hover:underline flex items-center">
+                            Savings Calculator <i class="fa-solid fa-arrow-right ml-1"></i>
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Impact Counters -->
+<section class="bg-white border-b border-slate-200 py-8">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-6 text-center">
+            <div class="p-4">
+                <p class="text-3xl sm:text-4xl font-extrabold text-teal-800">100%</p>
+                <p class="text-xs sm:text-sm text-slate-500 font-medium mt-1">Free Government OPD Mode</p>
+            </div>
+            <div class="p-4">
+                <p class="text-3xl sm:text-4xl font-extrabold text-emerald-600">80 - 90%</p>
+                <p class="text-xs sm:text-sm text-slate-500 font-medium mt-1">Jan Aushadhi Generic Savings</p>
+            </div>
+            <div class="p-4">
+                <p class="text-3xl sm:text-4xl font-extrabold text-teal-800">0 Mins</p>
+                <p class="text-xs sm:text-sm text-slate-500 font-medium mt-1">Queue Loss with Digital Tokens</p>
+            </div>
+            <div class="p-4">
+                <p class="text-3xl sm:text-4xl font-extrabold text-amber-600">3 Languages</p>
+                <p class="text-xs sm:text-sm text-slate-500 font-medium mt-1">Hindi, Punjabi & English</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Problem vs Solution Matrix -->
+<section class="py-16 bg-slate-50">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="text-center max-w-3xl mx-auto mb-12">
+            <span class="text-xs font-bold text-teal-700 uppercase tracking-widest bg-teal-100 px-3 py-1 rounded-full">Real-World Healthcare Challenges</span>
+            <h2 class="text-3xl font-extrabold text-slate-900 mt-3">Transforming Indian Public Healthcare</h2>
+            <p class="text-slate-600 text-sm mt-2">How Swasthya Setu solves the everyday struggles faced by rural and low-income patients.</p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            <!-- Problem 1 -->
+            <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm hover:shadow-md transition">
+                <div class="flex items-center space-x-3 mb-4">
+                    <span class="w-10 h-10 rounded-xl bg-red-100 text-red-600 flex items-center justify-center text-lg">
+                        <i class="fa-solid fa-users-line"></i>
+                    </span>
+                    <div>
+                        <span class="text-xs font-bold text-red-600 uppercase">Problem</span>
+                        <h4 class="text-sm font-bold text-slate-900">4-6 Hour OPD Queues</h4>
+                    </div>
+                </div>
+                <p class="text-xs text-slate-500 mb-4">Patients and daily-wage laborers lose full days of wages just standing in hospital lines without tokens.</p>
+                <div class="p-3 bg-teal-50 rounded-xl border border-teal-100 text-xs text-teal-900">
+                    <strong class="text-teal-700 block mb-1"><i class="fa-solid fa-check text-emerald-600 mr-1"></i> Swasthya Setu Solution:</strong>
+                    Digital OPD token booking, live queue tracker on mobile, and SMS alerts before your turn.
+                </div>
+            </div>
+
+            <!-- Problem 2 -->
+            <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm hover:shadow-md transition">
+                <div class="flex items-center space-x-3 mb-4">
+                    <span class="w-10 h-10 rounded-xl bg-red-100 text-red-600 flex items-center justify-center text-lg">
+                        <i class="fa-solid fa-file-excel"></i>
+                    </span>
+                    <div>
+                        <span class="text-xs font-bold text-red-600 uppercase">Problem</span>
+                        <h4 class="text-sm font-bold text-slate-900">Lost Paper Prescriptions</h4>
+                    </div>
+                </div>
+                <p class="text-xs text-slate-500 mb-4">Paper slips get torn or lost. New doctors restart from scratch, repeating expensive lab blood tests.</p>
+                <div class="p-3 bg-teal-50 rounded-xl border border-teal-100 text-xs text-teal-900">
+                    <strong class="text-teal-700 block mb-1"><i class="fa-solid fa-check text-emerald-600 mr-1"></i> Swasthya Setu Solution:</strong>
+                    Unified ABHA-linked Electronic Health Record (EHR) preserving lifetime digital prescriptions & PDF lab reports.
+                </div>
+            </div>
+
+            <!-- Problem 3 -->
+            <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm hover:shadow-md transition">
+                <div class="flex items-center space-x-3 mb-4">
+                    <span class="w-10 h-10 rounded-xl bg-red-100 text-red-600 flex items-center justify-center text-lg">
+                        <i class="fa-solid fa-money-bill-wave"></i>
+                    </span>
+                    <div>
+                        <span class="text-xs font-bold text-red-600 uppercase">Problem</span>
+                        <h4 class="text-sm font-bold text-slate-900">Expensive Branded Medicines</h4>
+                    </div>
+                </div>
+                <p class="text-xs text-slate-500 mb-4">Families exhaust savings on private brands when generic Jan Aushadhi alternatives cost up to 90% less.</p>
+                <div class="p-3 bg-teal-50 rounded-xl border border-teal-100 text-xs text-teal-900">
+                    <strong class="text-teal-700 block mb-1"><i class="fa-solid fa-check text-emerald-600 mr-1"></i> Swasthya Setu Solution:</strong>
+                    Direct Generic Salt Finder comparing branded MRP with Jan Aushadhi Kendra rates with exact savings calculator.
+                </div>
+            </div>
+
+            <!-- Problem 4 -->
+            <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm hover:shadow-md transition">
+                <div class="flex items-center space-x-3 mb-4">
+                    <span class="w-10 h-10 rounded-xl bg-red-100 text-red-600 flex items-center justify-center text-lg">
+                        <i class="fa-solid fa-route"></i>
+                    </span>
+                    <div>
+                        <span class="text-xs font-bold text-red-600 uppercase">Problem</span>
+                        <h4 class="text-sm font-bold text-slate-900">Rural Distance from Specialists</h4>
+                    </div>
+                </div>
+                <p class="text-xs text-slate-500 mb-4">Villagers travel 80-150 km to district cities for simple 5-minute doctor advice or follow-ups.</p>
+                <div class="p-3 bg-teal-50 rounded-xl border border-teal-100 text-xs text-teal-900">
+                    <strong class="text-teal-700 block mb-1"><i class="fa-solid fa-check text-emerald-600 mr-1"></i> Swasthya Setu Solution:</strong>
+                    In-browser video tele-consultation connecting village PHCs directly to district cardiologists and doctors.
+                </div>
+            </div>
+
+            <!-- Problem 5 -->
+            <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm hover:shadow-md transition">
+                <div class="flex items-center space-x-3 mb-4">
+                    <span class="w-10 h-10 rounded-xl bg-red-100 text-red-600 flex items-center justify-center text-lg">
+                        <i class="fa-solid fa-heart-pulse"></i>
+                    </span>
+                    <div>
+                        <span class="text-xs font-bold text-red-600 uppercase">Problem</span>
+                        <h4 class="text-sm font-bold text-slate-900">Late Diagnosis of Chronic Disease</h4>
+                    </div>
+                </div>
+                <p class="text-xs text-slate-500 mb-4">Diabetes, hypertension, and severe anemia remain undetected until irreversible organ damage occurs.</p>
+                <div class="p-3 bg-teal-50 rounded-xl border border-teal-100 text-xs text-teal-900">
+                    <strong class="text-teal-700 block mb-1"><i class="fa-solid fa-check text-emerald-600 mr-1"></i> Swasthya Setu Solution:</strong>
+                    Machine Learning early risk predictors (Diabetes, Cardiovascular, Anemia) accessible free from any smartphone.
+                </div>
+            </div>
+
+            <!-- Problem 6 -->
+            <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm hover:shadow-md transition">
+                <div class="flex items-center space-x-3 mb-4">
+                    <span class="w-10 h-10 rounded-xl bg-red-100 text-red-600 flex items-center justify-center text-lg">
+                        <i class="fa-solid fa-truck-medical"></i>
+                    </span>
+                    <div>
+                        <span class="text-xs font-bold text-red-600 uppercase">Problem</span>
+                        <h4 class="text-sm font-bold text-slate-900">No Emergency Info if Unconscious</h4>
+                    </div>
+                </div>
+                <p class="text-xs text-slate-500 mb-4">In road accidents or strokes, doctors don't know blood group, allergies (e.g. Penicillin), or family numbers.</p>
+                <div class="p-3 bg-teal-50 rounded-xl border border-teal-100 text-xs text-teal-900">
+                    <strong class="text-teal-700 block mb-1"><i class="fa-solid fa-check text-emerald-600 mr-1"></i> Swasthya Setu Solution:</strong>
+                    Emergency QR Card scanned instantly by paramedics or first responders without needing a password.
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Registered Verified Medical Doctors Section -->
+<section class="py-16 bg-white border-b border-slate-200">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="flex flex-col md:flex-row md:items-end justify-between mb-10">
+            <div>
+                <span class="text-xs font-bold text-teal-700 uppercase tracking-widest bg-teal-100 px-3 py-1 rounded-full">
+                    Genuinely Registered Doctors & Specialists
+                </span>
+                <h2 class="text-3xl font-extrabold text-slate-900 mt-2">Consult with Registered Medical Officers</h2>
+                <p class="text-slate-500 text-sm mt-1">Available for in-person OPD queue tokens and direct WebRTC video consultations.</p>
+            </div>
+            <a href="{% url 'telemedicine:lobby' %}" class="mt-4 md:mt-0 inline-flex items-center text-teal-700 font-bold hover:text-teal-800 text-sm">
+                Open WebRTC Video Chamber Lobby <i class="fa-solid fa-arrow-right ml-1.5"></i>
+            </a>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+            {% for doc in featured_doctors %}
+                <div class="p-6 rounded-2xl border border-slate-200 bg-slate-50/50 hover:bg-white hover:shadow-xl transition flex flex-col justify-between">
+                    <div>
+                        <div class="flex items-center space-x-3 mb-4">
+                            <div class="w-12 h-12 rounded-xl bg-teal-700 text-white flex items-center justify-center text-xl font-bold shadow-md shadow-teal-700/20">
+                                <i class="fa-solid fa-user-doctor"></i>
+                            </div>
+                            <div>
+                                <h3 class="text-base font-extrabold text-slate-900 flex items-center">
+                                    Dr. {{ doc.user.get_full_name }}
+                                    <i class="fa-solid fa-circle-check text-emerald-500 text-xs ml-1.5" title="Verified License"></i>
+                                </h3>
+                                <p class="text-xs font-semibold text-teal-700">{{ doc.get_specialization_display }}</p>
+                                <p class="text-[10px] text-slate-400 font-mono">Reg: {{ doc.registration_number }}</p>
+                            </div>
+                        </div>
+
+                        <div class="text-xs text-slate-600 space-y-1.5 mb-4 bg-white p-3 rounded-xl border border-slate-200">
+                            <p><strong>Hospital:</strong> {{ doc.hospital_affiliation|default:"Civil Hospital Hub" }}</p>
+                            <p><strong>Experience:</strong> {{ doc.experience_years }} Years Clinical Practice</p>
+                            <p><strong>Fee:</strong> 
+                                {% if doc.is_govt_doctor or doc.consultation_fee == 0 %}
+                                    <span class="text-emerald-700 font-bold">₹0 (Free Govt Mode)</span>
+                                {% else %}
+                                    <span class="font-bold">₹{{ doc.consultation_fee }}</span>
+                                {% endif %}
+                            </p>
+                        </div>
+                    </div>
+
+                    <div class="pt-3 border-t border-slate-200 flex gap-2">
+                        <a href="{% url 'telemedicine:start_instant_call' doc.id %}" class="flex-1 bg-teal-600 hover:bg-teal-700 text-white font-bold text-xs py-2.5 rounded-xl transition text-center flex items-center justify-center shadow-sm">
+                            <i class="fa-solid fa-video mr-1.5 text-emerald-300"></i> Video Call
+                        </a>
+                        <a href="{% url 'appointments:book_appointment' %}?doctor_id={{ doc.id }}" class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs py-2.5 rounded-xl transition text-center flex items-center justify-center border border-slate-200">
+                            Book Slot
+                        </a>
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+
+<!-- Featured Jan Aushadhi Savings Comparison -->
+<section class="py-16 bg-white">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="flex flex-col md:flex-row md:items-end justify-between mb-10">
+            <div>
+                <span class="text-xs font-bold text-emerald-700 uppercase tracking-widest bg-emerald-100 px-3 py-1 rounded-full">Pradhan Mantri Jan Aushadhi Pariyojana</span>
+                <h2 class="text-3xl font-extrabold text-slate-900 mt-2">Generic Medicine Price Comparison</h2>
+                <p class="text-slate-500 text-sm mt-1">High quality, WHO-standard salts at 80% to 90% cheaper price.</p>
+            </div>
+            <a href="{% url 'medicines:catalog' %}" class="mt-4 md:mt-0 inline-flex items-center text-teal-700 font-bold hover:text-teal-800 text-sm">
+                View All Medicines Database <i class="fa-solid fa-arrow-right ml-1.5"></i>
+            </a>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {% for med in popular_medicines %}
+                <div class="p-5 rounded-2xl border border-slate-200 bg-slate-50/50 hover:bg-white hover:shadow-lg transition">
+                    <div class="flex justify-between items-start">
+                        <span class="text-xs font-semibold px-2.5 py-1 rounded-full bg-slate-200 text-slate-700">{{ med.get_category_display }}</span>
+                        <span class="text-xs font-black px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800">
+                            SAVE {{ med.savings_percentage }}%
+                        </span>
+                    </div>
+
+                    <h4 class="text-base font-bold text-slate-900 mt-3">{{ med.brand_name }}</h4>
+                    <p class="text-xs text-teal-700 font-medium italic mb-4">{{ med.generic_name }} ({{ med.strength }})</p>
+
+                    <div class="grid grid-cols-2 gap-2 p-3 bg-white rounded-xl border border-slate-200 text-xs">
+                        <div>
+                            <span class="text-slate-400 block">Market Branded:</span>
+                            <span class="text-slate-500 font-semibold line-through">₹{{ med.branded_market_price }}</span>
+                        </div>
+                        <div>
+                            <span class="text-emerald-700 font-bold block">Jan Aushadhi:</span>
+                            <span class="text-emerald-700 font-black text-sm">₹{{ med.jan_aushadhi_price }}</span>
+                        </div>
+                    </div>
+
+                    <p class="text-xs text-slate-500 mt-3 line-clamp-2">
+                        <i class="fa-solid fa-circle-info text-teal-600 mr-1"></i> {{ med.indications }}
+                    </p>
+                </div>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+
+<!-- Call to Action -->
+<section class="bg-gradient-to-r from-teal-800 to-emerald-700 text-white py-14">
+    <div class="max-w-5xl mx-auto px-4 text-center space-y-6">
+        <h2 class="text-3xl sm:text-4xl font-extrabold tracking-tight">Ready to Experience Dignified, Affordable Healthcare?</h2>
+        <p class="text-teal-100 max-w-2xl mx-auto text-base">
+            Create your Swasthya Setu digital health account today. Get your Emergency Health QR Card and book zero-queue appointments at government and affiliated health centers.
+        </p>
+        <div class="flex justify-center space-x-4">
+            <a href="{% url 'accounts:register_patient' %}" class="bg-white text-teal-900 font-black px-8 py-3.5 rounded-xl shadow-lg hover:bg-teal-50 transition">
+                Register as Patient (Free)
+            </a>
+            <a href="{% url 'accounts:register_doctor' %}" class="bg-teal-900/40 border border-white/30 text-white font-bold px-8 py-3.5 rounded-xl hover:bg-teal-900/60 transition">
+                Join as Doctor / PHC Officer
+            </a>
+        </div>
+    </div>
+</section>
+{% endblock %}

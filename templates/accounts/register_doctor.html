@@ -1,0 +1,129 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Doctor Registration - Swasthya Setu Provider Network{% endblock %}
+
+{% block content %}
+<div class="max-w-2xl mx-auto px-4 py-12">
+    <div class="bg-white rounded-2xl p-8 border border-slate-200 shadow-xl">
+        <div class="text-center mb-8">
+            <span class="text-xs font-bold text-teal-700 bg-teal-100 px-3 py-1 rounded-full uppercase">Healthcare Provider Onboarding</span>
+            <h2 class="text-2xl font-black text-slate-900 mt-2">Doctor & Medical Officer Registration</h2>
+            <p class="text-xs text-slate-500 mt-1">
+                Join our national network of government and teleconsultation doctors providing care to remote communities.
+            </p>
+        </div>
+
+        <form method="post" class="space-y-6">
+            {% csrf_token %}
+
+            {% if form.errors %}
+                <div class="p-4 rounded-xl bg-red-50 border border-red-200 text-red-800 text-xs">
+                    <p class="font-bold mb-1">Please fix the highlighted errors:</p>
+                    {{ form.errors }}
+                </div>
+            {% endif %}
+
+            <div class="space-y-4">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Doctor Full Name (with prefix) *</label>
+                        {{ form.first_name }}
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Portal Username *</label>
+                        {{ form.username }}
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Mobile Contact *</label>
+                        {{ form.phone_number }}
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Official Email Address</label>
+                        {{ form.email }}
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Medical Registration Number (State/NMC) *</label>
+                        {{ form.medical_registration_number }}
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Specialization *</label>
+                        {{ form.specialization }}
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Qualifications *</label>
+                        {{ form.qualification }}
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Hospital / PHC / Clinic Name *</label>
+                        {{ form.hospital_name }}
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Consultation Fee (₹0 for Govt Free Care)</label>
+                        {{ form.consultation_fee }}
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Experience (Years)</label>
+                        {{ form.experience_years }}
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Languages Spoken</label>
+                        {{ form.languages_spoken }}
+                    </div>
+                </div>
+
+                <div class="p-4 rounded-xl bg-teal-50 border border-teal-200 space-y-2">
+                    <div class="flex items-center space-x-2">
+                        {{ form.is_govt_doctor }}
+                        <label for="{{ form.is_govt_doctor.id_for_label }}" class="text-xs font-bold text-teal-900">
+                            I am a Government Medical Officer / PHC Incharge
+                        </label>
+                    </div>
+                    <div class="flex items-center space-x-2">
+                        {{ form.is_available_for_teleconsult }}
+                        <label for="{{ form.is_available_for_teleconsult.id_for_label }}" class="text-xs font-bold text-teal-900">
+                            Available for Remote Video/Audio Tele-Consultation to Rural Health Centres
+                        </label>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-4 border-t">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Password *</label>
+                        {{ form.password1 }}
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Confirm Password *</label>
+                        {{ form.password2 }}
+                    </div>
+                </div>
+            </div>
+
+            <button type="submit" class="w-full py-3.5 bg-teal-700 hover:bg-teal-800 text-white font-extrabold rounded-xl shadow-lg transition text-sm">
+                Register as Doctor & Access OPD Queue Manager
+            </button>
+        </form>
+    </div>
+</div>
+
+<script>
+    document.querySelectorAll('input:not([type="checkbox"]):not([type="radio"]), select, textarea').forEach(el => {
+        el.className = 'w-full px-3.5 py-2 rounded-xl border border-slate-300 text-xs focus:outline-none focus:ring-2 focus:ring-teal-600 focus:border-transparent';
+    });
+    document.querySelectorAll('input[type="checkbox"]').forEach(el => {
+        el.className = 'w-4 h-4 text-teal-600 rounded border-slate-300 focus:ring-teal-500';
+    });
+</script>
+{% endblock %}

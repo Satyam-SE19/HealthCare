@@ -1,0 +1,155 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Prescription #{{ prescription.id }} - {{ patient.user.get_full_name }}{% endblock %}
+
+{% block extra_head %}
+<style>
+    @media print {
+        header, footer, .no-print { display: none !important; }
+        body { background: white !important; }
+        #rx-paper {
+            border: none !important;
+            box-shadow: none !important;
+            margin: 0 !important;
+            width: 100% !important;
+            padding: 0 !important;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto px-4 py-8">
+    <div class="flex justify-between items-center mb-6 no-print">
+        <a href="{% url 'records:records_index' %}" class="text-xs font-bold text-slate-500 hover:text-slate-800 flex items-center">
+            <i class="fa-solid fa-arrow-left mr-1.5"></i> Back to Medical Records
+        </a>
+        <button onclick="window.print()" class="inline-flex items-center bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold px-5 py-2.5 rounded-xl shadow transition">
+            <i class="fa-solid fa-print mr-2"></i> Print Official Prescription
+        </button>
+    </div>
+
+    <!-- Official Rx Letterhead Paper -->
+    <div id="rx-paper" class="bg-white rounded-3xl border border-slate-300 shadow-xl p-8 sm:p-12 text-slate-800 relative">
+        <!-- Hospital & Doctor Header -->
+        <div class="border-b-2 border-teal-800 pb-6 mb-6">
+            <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+                <div>
+                    <h2 class="text-xl sm:text-2xl font-black text-teal-900 tracking-tight">
+                        {{ doctor.hospital_name }}
+                    </h2>
+                    <p class="text-xs text-slate-500 font-semibold mt-0.5">
+                        Department of {{ doctor.get_specialization_display }} • National Health Mission
+                    </p>
+                </div>
+                <div class="text-left sm:text-right text-xs">
+                    <p class="text-base font-extrabold text-slate-900">Dr. {{ doctor.user.get_full_name }}</p>
+                    <p class="text-slate-500">{{ doctor.qualification }}</p>
+                    <p class="text-teal-700 font-mono text-[11px]">Reg No: {{ doctor.medical_registration_number }}</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Patient Demographics Ribbon -->
+        <div class="p-4 bg-slate-50 rounded-2xl border border-slate-200 grid grid-cols-2 sm:grid-cols-4 gap-4 text-xs mb-8">
+            <div>
+                <span class="text-slate-400 block text-[10px] uppercase font-bold">Patient Name:</span>
+                <strong class="text-slate-900">{{ patient.user.get_full_name }}</strong>
+            </div>
+            <div>
+                <span class="text-slate-400 block text-[10px] uppercase font-bold">ABHA Health ID:</span>
+                <strong class="text-slate-900 font-mono">{{ patient.abha_id|default:"Unlinked" }}</strong>
+            </div>
+            <div>
+                <span class="text-slate-400 block text-[10px] uppercase font-bold">Blood Group:</span>
+                <strong class="text-red-700 font-black">{{ patient.blood_group }}</strong>
+            </div>
+            <div>
+                <span class="text-slate-400 block text-[10px] uppercase font-bold">Prescription Date:</span>
+                <strong class="text-slate-900 font-mono">{{ prescription.created_at|date:"d-M-Y" }}</strong>
+            </div>
+        </div>
+
+        <!-- Diagnosis Section -->
+        <div class="mb-8">
+            <span class="text-xs font-bold text-slate-400 uppercase tracking-widest block mb-1">Clinical Diagnosis:</span>
+            <div class="p-3 bg-teal-50/60 rounded-xl border border-teal-100 text-teal-950 font-bold text-sm">
+                {{ prescription.diagnosis }}
+            </div>
+        </div>
+
+        <!-- Rx Prescription Symbol & Table -->
+        <div class="mb-8">
+            <div class="flex items-center space-x-2 text-2xl font-black text-teal-800 font-serif mb-3">
+                <span>℞</span>
+                <span class="text-xs font-sans text-slate-400 uppercase tracking-wider font-semibold">Prescribed Medicines (Generic Alternatives)</span>
+            </div>
+
+            <div class="overflow-x-auto">
+                <table class="w-full text-left text-xs border border-slate-200 rounded-xl overflow-hidden">
+                    <thead class="bg-slate-100 text-slate-700 font-bold">
+                        <tr>
+                            <th class="p-3">#</th>
+                            <th class="p-3">Medicine Name</th>
+                            <th class="p-3">Generic Jan Aushadhi Salt</th>
+                            <th class="p-3">Dosage</th>
+                            <th class="p-3">Frequency</th>
+                            <th class="p-3">Duration</th>
+                            <th class="p-3">Instructions</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-200">
+                        {% for item in items %}
+                            <tr class="hover:bg-slate-50/50">
+                                <td class="p-3 text-slate-400 font-mono">{{ forloop.counter }}</td>
+                                <td class="p-3 font-bold text-slate-900">{{ item.medicine_name }}</td>
+                                <td class="p-3 text-emerald-700 font-bold">
+                                    {{ item.generic_salt|default:"Same as salt" }}
+                                </td>
+                                <td class="p-3 text-slate-600">{{ item.dosage }}</td>
+                                <td class="p-3 font-mono text-slate-800">{{ item.frequency }} ({{ item.get_timing_display }})</td>
+                                <td class="p-3 text-slate-600">{{ item.duration }}</td>
+                                <td class="p-3 text-slate-500 italic">{{ item.special_instructions|default:"--" }}</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Dietary Advice & Follow-up -->
+        {% if prescription.lifestyle_advice or prescription.follow_up_date %}
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-12 p-4 bg-slate-50 rounded-2xl border border-slate-200 text-xs">
+                {% if prescription.lifestyle_advice %}
+                    <div>
+                        <strong class="text-slate-800 block mb-1">Lifestyle & Dietary Advice:</strong>
+                        <p class="text-slate-600">{{ prescription.lifestyle_advice }}</p>
+                    </div>
+                {% endif %}
+                {% if prescription.follow_up_date %}
+                    <div>
+                        <strong class="text-slate-800 block mb-1">Next Follow-Up Review:</strong>
+                        <p class="text-teal-700 font-bold">{{ prescription.follow_up_date|date:"l, d F Y" }}</p>
+                    </div>
+                {% endif %}
+            </div>
+        {% endif %}
+
+        <!-- Doctor Signature Block -->
+        <div class="flex justify-between items-end pt-8 border-t border-slate-200">
+            <div class="text-[11px] text-slate-400 space-y-0.5">
+                <p>Generated via Swasthya Setu Digital Prescription Infrastructure</p>
+                <p>Authentic Digital Health Record • ABDM Compliant</p>
+            </div>
+            <div class="text-right">
+                <div class="font-serif italic text-base text-teal-800 font-bold pb-1">
+                    Dr. {{ doctor.user.get_full_name }}
+                </div>
+                <div class="w-40 border-t border-slate-400 ml-auto"></div>
+                <p class="text-[11px] text-slate-500 mt-1">Medical Officer Signature & Seal</p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

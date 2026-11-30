@@ -1,0 +1,119 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Print Swasthya Setu Digital Health Card{% endblock %}
+
+{% block extra_head %}
+<style>
+    @media print {
+        body * { visibility: hidden; }
+        #printable-card-area, #printable-card-area * { visibility: visible; }
+        #printable-card-area {
+            position: absolute;
+            left: 0;
+            top: 0;
+            width: 100%;
+            margin: 0;
+            padding: 20px;
+        }
+        .no-print { display: none !important; }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto px-4 py-8">
+    <div class="flex justify-between items-center mb-6 no-print">
+        <div>
+            <h1 class="text-2xl font-black text-slate-900">National Health ID Card (ABDM Compatible)</h1>
+            <p class="text-xs text-slate-500">Carry this card in your wallet for instant hospital admission and emergency scan.</p>
+        </div>
+        <button onclick="window.print()" class="inline-flex items-center bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold px-5 py-2.5 rounded-xl shadow transition">
+            <i class="fa-solid fa-print mr-2"></i> Print / Save as PDF
+        </button>
+    </div>
+
+    <!-- Printable Card Container -->
+    <div id="printable-card-area" class="grid grid-cols-1 md:grid-cols-2 gap-6 justify-center">
+        <!-- Front of Card -->
+        <div class="w-full max-w-[420px] mx-auto rounded-3xl overflow-hidden shadow-2xl border border-slate-300 bg-gradient-to-br from-teal-900 via-teal-800 to-emerald-900 text-white p-6 relative flex flex-col justify-between min-h-[250px]">
+            <!-- Header Ribbon -->
+            <div>
+                <div class="flex items-center justify-between pb-3 border-b border-teal-700/80">
+                    <div class="flex items-center space-x-2">
+                        <div class="w-8 h-8 rounded-lg bg-white/10 flex items-center justify-center text-teal-300 text-base">
+                            <i class="fa-solid fa-hand-holding-medical"></i>
+                        </div>
+                        <div>
+                            <span class="text-sm font-extrabold tracking-tight block">Swasthya Setu</span>
+                            <span class="text-[9px] text-teal-200 block uppercase tracking-widest">Digital Health Card</span>
+                        </div>
+                    </div>
+                    {% if profile.has_ayushman_bharat_card %}
+                        <span class="text-[10px] font-bold bg-amber-400 text-slate-900 px-2 py-0.5 rounded-full">
+                            PM-JAY Empanelled
+                        </span>
+                    {% endif %}
+                </div>
+
+                <!-- Card Body -->
+                <div class="flex items-center space-x-4 mt-5">
+                    <div class="w-16 h-16 rounded-2xl bg-white/10 border border-white/20 flex items-center justify-center text-2xl font-black shrink-0">
+                        {{ profile.user.first_name|first|default:profile.user.username|first|upper }}
+                    </div>
+                    <div class="space-y-0.5 text-xs">
+                        <h3 class="text-base font-black text-white leading-tight">{{ profile.user.get_full_name|default:profile.user.username }}</h3>
+                        <p class="text-teal-200 text-[11px]">ABHA: <strong class="text-white font-mono">{{ profile.abha_id|default:"91-4820-9912-3401" }}</strong></p>
+                        <p class="text-teal-200 text-[11px]">DOB: {{ profile.date_of_birth|default:"1985-06-12" }} | Gender: {{ profile.get_gender_display }}</p>
+                        <p class="text-teal-200 text-[11px]">District: {{ profile.district|default:"Jalandhar" }}, {{ profile.state|default:"Punjab" }}</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Card Bottom Bar -->
+            <div class="pt-4 border-t border-teal-700/80 flex items-center justify-between text-xs">
+                <div>
+                    <span class="text-[9px] text-teal-300 block uppercase">Blood Group</span>
+                    <strong class="text-base text-red-400 font-black">{{ profile.blood_group }}</strong>
+                </div>
+                <div class="text-right">
+                    <span class="text-[9px] text-teal-300 block uppercase">National Helpline</span>
+                    <strong class="text-xs text-white font-mono">108 / 1800-180-8080</strong>
+                </div>
+            </div>
+        </div>
+
+        <!-- Back of Card (Emergency QR) -->
+        <div class="w-full max-w-[420px] mx-auto rounded-3xl overflow-hidden shadow-2xl border border-slate-300 bg-white text-slate-800 p-6 flex flex-col justify-between min-h-[250px]">
+            <div>
+                <div class="flex items-center justify-between pb-2 border-b border-slate-200">
+                    <span class="text-[10px] font-black uppercase text-red-600 tracking-wider">
+                        <i class="fa-solid fa-triangle-exclamation mr-1"></i> Scan In Medical Emergency
+                    </span>
+                    <span class="text-[9px] text-slate-400">ABDM Secure QR</span>
+                </div>
+
+                <div class="flex items-center space-x-4 mt-3">
+                    <div class="p-2 bg-slate-50 border border-slate-200 rounded-xl shrink-0">
+                        {% if profile.qr_code %}
+                            <img src="{{ profile.qr_code.url }}" alt="Emergency QR" class="w-24 h-24 object-contain">
+                        {% else %}
+                            <div class="w-24 h-24 bg-slate-200 rounded flex items-center justify-center text-xs">QR</div>
+                        {% endif %}
+                    </div>
+                    <div class="space-y-1 text-xs">
+                        <p class="font-bold text-slate-900">Immediate Lifesaver Data</p>
+                        <p class="text-[11px] text-slate-600">Allergies: <strong class="text-red-700">{{ profile.allergies|default:"None Reported" }}</strong></p>
+                        <p class="text-[11px] text-slate-600">Conditions: <strong class="text-slate-800">{{ profile.chronic_conditions|default:"None Reported" }}</strong></p>
+                        <p class="text-[11px] text-slate-600">Emergency Call: <strong class="text-slate-900 font-mono">{{ profile.emergency_contact_phone|default:"108" }}</strong></p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="pt-3 border-t border-slate-200 text-center text-[9px] text-slate-400">
+                Government Health Services & Free Emergency Access Portal • swasthyasetu.gov.in
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

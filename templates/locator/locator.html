@@ -1,0 +1,496 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Nearby PHC, Jan Aushadhi Kendra & Government Hospital Locator - Google Maps - Swasthya Setu{% endblock %}
+
+{% block extra_head %}
+<!-- Leaflet.js OpenStreetMap CDN (Reliable zero-cost fallback) -->
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+<style>
+    #mapContainer {
+        height: 480px;
+        z-index: 10;
+        border-radius: 1.5rem;
+        width: 100%;
+    }
+    .pulse-marker {
+        box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7);
+        animation: pulse-ring 1.5s infinite cubic-bezier(0.66, 0, 0, 1);
+    }
+    @keyframes pulse-ring {
+        to {
+            box-shadow: 0 0 0 18px rgba(16, 185, 129, 0);
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+    <!-- Header -->
+    <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-8">
+        <div>
+            <div class="inline-flex items-center space-x-2 bg-teal-100 text-teal-800 px-3 py-1 rounded-full text-xs font-bold uppercase">
+                <i class="fa-solid fa-map-location-dot"></i>
+                <span>Live Healthcare & Medicine Locator</span>
+            </div>
+            <h1 class="text-3xl font-black text-slate-900 mt-2">Find Nearby PHC, Jan Aushadhi Kendra & Hospital</h1>
+            <p class="text-xs sm:text-sm text-slate-500 mt-1">
+                Pinpoint real-life pharmacies, generic drug stores, and emergency trauma centers around your live GPS coordinates.
+            </p>
+        </div>
+
+        <!-- GPS Action -->
+        <div>
+            <button onclick="detectLiveGPSLocation()" class="inline-flex items-center bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold px-5 py-3 rounded-xl shadow-md transition transform hover:-translate-y-0.5">
+                <i class="fa-solid fa-crosshairs mr-2 text-sm text-emerald-200"></i> Detect My Live GPS & Nearby Pharmacies
+            </button>
+        </div>
+    </div>
+
+    <!-- Live GPS Quick Search Direct Links -->
+    <div id="gpsDirectLinks" class="bg-gradient-to-r from-teal-900 to-slate-900 rounded-2xl p-4 mb-8 text-white flex flex-col md:flex-row items-center justify-between gap-4 border border-teal-800 shadow-lg">
+        <div class="flex items-center space-x-3">
+            <div class="w-10 h-10 rounded-xl bg-emerald-500/20 text-emerald-300 flex items-center justify-center text-xl shrink-0">
+                <i class="fa-solid fa-street-view"></i>
+            </div>
+            <div>
+                <h4 class="text-xs font-bold text-emerald-400 uppercase tracking-wider">Direct Google Maps Real-Life Search</h4>
+                <p class="text-xs text-slate-300">Open turn-by-turn navigation for verified medical stores near you.</p>
+            </div>
+        </div>
+
+        <div class="flex flex-wrap gap-2 w-full md:w-auto">
+            <a id="btnGmapsJanAushadhi" href="https://www.google.com/maps/search/Jan+Aushadhi+Kendra+pharmacy+near+me/" target="_blank" 
+               class="flex-1 md:flex-initial inline-flex items-center justify-center bg-white/10 hover:bg-white/20 text-teal-200 border border-white/20 text-xs font-bold px-3 py-2 rounded-xl transition">
+                <i class="fa-solid fa-pills mr-1.5 text-emerald-400"></i> Jan Aushadhi Kendras ↗
+            </a>
+            <a id="btnGmaps24hChemist" href="https://www.google.com/maps/search/24+hour+medical+store+chemist+near+me/" target="_blank" 
+               class="flex-1 md:flex-initial inline-flex items-center justify-center bg-white/10 hover:bg-white/20 text-teal-200 border border-white/20 text-xs font-bold px-3 py-2 rounded-xl transition">
+                <i class="fa-solid fa-kit-medical mr-1.5 text-amber-400"></i> 24x7 Chemists ↗
+            </a>
+            <a id="btnGmapsCivilHospital" href="https://www.google.com/maps/search/Government+Civil+Hospital+PHC+near+me/" target="_blank" 
+               class="flex-1 md:flex-initial inline-flex items-center justify-center bg-white/10 hover:bg-white/20 text-teal-200 border border-white/20 text-xs font-bold px-3 py-2 rounded-xl transition">
+                <i class="fa-solid fa-hospital mr-1.5 text-blue-400"></i> Civil Hospitals ↗
+            </a>
+        </div>
+    </div>
+
+    <!-- Filter Form -->
+    <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm mb-8">
+        <form method="get" class="grid grid-cols-1 sm:grid-cols-4 gap-4">
+            <div>
+                <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Facility Type</label>
+                <select name="type" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-xs focus:ring-teal-500">
+                    <option value="">All Health Facilities</option>
+                    {% for code, label in center_types %}
+                        <option value="{{ code }}" {% if selected_type == code %}selected{% endif %}>{{ label }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div>
+                <label class="block text-xs font-bold text-slate-700 uppercase mb-1">District</label>
+                <select name="district" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-xs focus:ring-teal-500">
+                    <option value="">All Districts</option>
+                    {% for d in districts %}
+                        <option value="{{ d }}" {% if selected_district == d %}selected{% endif %}>{{ d }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div>
+                <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Search by Name or Place</label>
+                <input type="text" name="q" value="{{ search_query }}" placeholder="e.g. Civil Hospital, Kartarpur, Ludhiana..." 
+                       class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-xs focus:ring-teal-500">
+            </div>
+
+            <div class="flex items-end space-x-2">
+                <button type="submit" class="flex-grow bg-teal-700 hover:bg-teal-800 text-white font-bold text-xs py-2.5 rounded-xl transition">
+                    Apply Filters
+                </button>
+                {% if selected_type or selected_district or search_query %}
+                    <a href="{% url 'locator:index' %}" class="px-3 py-2.5 rounded-xl border border-slate-200 text-xs text-slate-500 hover:bg-slate-50 flex items-center justify-center">
+                        Reset
+                    </a>
+                {% endif %}
+            </div>
+        </form>
+    </div>
+
+    <!-- Interactive Map Container -->
+    <div class="mb-10 shadow-xl rounded-3xl overflow-hidden border border-slate-200 bg-white p-2 relative">
+        <div id="mapContainer"></div>
+
+        <!-- Live GPS Status Toast Overlay -->
+        <div id="gpsStatusToast" class="hidden absolute top-6 left-6 z-20 bg-slate-900/90 text-white px-4 py-2.5 rounded-xl text-xs font-semibold backdrop-blur-md border border-slate-700 flex items-center space-x-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-ping"></span>
+            <span id="gpsStatusText">Acquiring GPS fix...</span>
+        </div>
+    </div>
+
+    <!-- Real-Life Google Maps Places Live Results (Populated when GPS is detected) -->
+    <div id="livePlacesContainer" class="hidden mb-10 bg-white rounded-3xl p-6 border-2 border-emerald-500 shadow-xl">
+        <div class="flex justify-between items-center pb-4 mb-4 border-b border-slate-100">
+            <div>
+                <span class="text-[10px] font-black uppercase bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded">
+                    Google Maps Live Places Feed
+                </span>
+                <h3 class="text-lg font-black text-slate-900 mt-1">Real-Life Pharmacies & Medical Stores Near Your Current Location</h3>
+            </div>
+            <button onclick="document.getElementById('livePlacesContainer').classList.add('hidden')" class="text-slate-400 hover:text-slate-600">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+        </div>
+
+        <div id="livePlacesGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            <!-- Places injected dynamically -->
+        </div>
+    </div>
+
+    <!-- Center Cards Grid (Database Empanelled Centers) -->
+    <div class="mb-6">
+        <h2 class="text-xl font-bold text-slate-900">Empanelled Health Centers & Jan Aushadhi Kendras ({{ centers.count }})</h2>
+        <p class="text-xs text-slate-500">Verified government hospitals, primary health centres, and subsidized PMBJP generic outlets.</p>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        {% for c in centers %}
+            <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm hover:shadow-xl transition flex flex-col justify-between">
+                <div>
+                    <!-- Center Type Badge -->
+                    <div class="flex justify-between items-start mb-3">
+                        <span class="text-[10px] font-bold px-2.5 py-1 rounded-full uppercase
+                            {% if c.center_type == 'JAN_AUSHADHI' %}bg-emerald-100 text-emerald-800
+                            {% elif c.center_type == 'DISTRICT_HOSPITAL' %}bg-teal-100 text-teal-800
+                            {% elif c.center_type == 'BLOOD_BANK' %}bg-red-100 text-red-800
+                            {% else %}bg-blue-100 text-blue-800{% endif %}">
+                            {{ c.get_center_type_display }}
+                        </span>
+                        {% if c.is_free_care_available %}
+                            <span class="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded">
+                                Free Care
+                            </span>
+                        {% endif %}
+                    </div>
+
+                    <h3 class="text-base font-bold text-slate-900">{{ c.name }}</h3>
+                    <p class="text-xs text-slate-500 mt-1">
+                        <i class="fa-solid fa-location-dot text-teal-600 mr-1"></i> {{ c.address }}
+                    </p>
+
+                    <div class="mt-4 p-3 bg-slate-50 rounded-xl border border-slate-100 space-y-1.5 text-xs text-slate-600">
+                        <p><strong>Timings:</strong> {{ c.timings }}</p>
+                        <p><strong>Services:</strong> {{ c.services_offered }}</p>
+                        {% if c.ayushman_bharat_empanelled %}
+                            <p class="text-emerald-700 font-bold"><i class="fa-solid fa-shield-halved mr-1"></i> PM-JAY Ayushman Bharat Empanelled</p>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <div class="mt-6 pt-4 border-t border-slate-100 space-y-3 text-xs">
+                    <div class="flex items-center justify-between">
+                        <a href="tel:{{ c.contact_number }}" class="text-teal-700 font-bold hover:underline flex items-center">
+                            <i class="fa-solid fa-phone mr-1.5 text-teal-600"></i> {{ c.contact_number }}
+                        </a>
+
+                        <a href="tel:{{ c.emergency_helpline }}" class="text-red-600 font-black hover:underline flex items-center">
+                            <i class="fa-solid fa-truck-medical mr-1.5 text-red-600"></i> {{ c.emergency_helpline }}
+                        </a>
+                    </div>
+
+                    <!-- Direct Google Maps Directions & Medicine Check Link -->
+                    <div class="flex gap-2">
+                        {% if c.latitude and c.longitude %}
+                            <a href="https://www.google.com/maps/dir/?api=1&destination={{ c.latitude }},{{ c.longitude }}" target="_blank" 
+                               class="flex-1 bg-teal-50 hover:bg-teal-100 text-teal-800 text-[11px] font-bold py-2 rounded-xl text-center border border-teal-200 transition flex items-center justify-center">
+                                <i class="fa-solid fa-diamond-turn-right mr-1.5 text-teal-600"></i> Navigate via Google Maps
+                            </a>
+                        {% else %}
+                            <a href="https://www.google.com/maps/search/{{ c.name|urlencode }}+{{ c.address|urlencode }}" target="_blank" 
+                               class="flex-1 bg-teal-50 hover:bg-teal-100 text-teal-800 text-[11px] font-bold py-2 rounded-xl text-center border border-teal-200 transition flex items-center justify-center">
+                                <i class="fa-solid fa-map-location-dot mr-1.5 text-teal-600"></i> Find on Google Maps
+                            </a>
+                        {% endif %}
+
+                        {% if c.center_type == 'JAN_AUSHADHI' %}
+                            <a href="{% url 'medicines:catalog' %}" class="bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-[11px] font-bold px-3 py-2 rounded-xl border border-emerald-200 transition flex items-center">
+                                Medicines
+                            </a>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        {% empty %}
+            <div class="col-span-3 bg-white rounded-2xl p-12 text-center text-slate-400 border border-slate-200">
+                <i class="fa-solid fa-hospital text-4xl mb-3 text-slate-300"></i>
+                <h3 class="text-base font-bold text-slate-700">No healthcare centres matched your criteria</h3>
+                <p class="text-xs text-slate-500 mt-1">Try resetting the district or facility filters.</p>
+            </div>
+        {% endfor %}
+    </div>
+</div>
+
+<script>
+    const dbMarkers = JSON.parse('{{ map_markers_json|escapejs }}');
+    let googleMap = null;
+    let leafletMap = null;
+    let userMarker = null;
+    let currentUserLat = null;
+    let currentUserLng = null;
+
+    // Google Maps API Key directly loaded from .env
+    const activeGmapsKey = "{{ GOOGLE_MAPS_API_KEY }}";
+
+    // Determine default center from markers or Punjab coordinates
+    const defaultLat = dbMarkers.length > 0 ? dbMarkers[0].lat : 31.326015;
+    const defaultLng = dbMarkers.length > 0 ? dbMarkers[0].lng : 75.576180;
+
+    // Seamless dual-engine initialization:
+    // If a valid Google Maps key is set in .env, initialize Google Maps; otherwise initialize Leaflet/OSM
+    if (activeGmapsKey && !activeGmapsKey.includes('DUMMY')) {
+        loadGoogleMapsScript(activeGmapsKey);
+    } else {
+        initLeafletMap(defaultLat, defaultLng);
+    }
+
+    function loadGoogleMapsScript(key) {
+        const script = document.createElement('script');
+        script.src = `https://maps.googleapis.com/maps/api/js?key=${key}&libraries=places&callback=initGoogleMap`;
+        script.async = true;
+        script.defer = true;
+        script.onerror = function() {
+            console.warn('Failed to load Google Maps script with provided key. Falling back to Leaflet.');
+            initLeafletMap(defaultLat, defaultLng);
+        };
+        document.head.appendChild(script);
+    }
+
+    function initGoogleMap() {
+        try {
+            const mapOptions = {
+                center: { lat: defaultLat, lng: defaultLng },
+                zoom: 12,
+                mapTypeControl: true,
+                streetViewControl: true,
+                fullscreenControl: true,
+                styles: [
+                    { featureType: "poi.medical", stylers: [{ visibility: "on" }, { color: "#0f766e" }] }
+                ]
+            };
+
+            googleMap = new google.maps.Map(document.getElementById('mapContainer'), mapOptions);
+
+            // Add Empanelled Center Markers
+            dbMarkers.forEach(m => {
+                const marker = new google.maps.Marker({
+                    position: { lat: m.lat, lng: m.lng },
+                    map: googleMap,
+                    title: m.name,
+                    icon: {
+                        url: m.type.includes('Jan Aushadhi') 
+                            ? 'https://maps.google.com/mapfiles/ms/icons/green-dot.png' 
+                            : 'https://maps.google.com/mapfiles/ms/icons/red-dot.png'
+                    }
+                });
+
+                const infoWindow = new google.maps.InfoWindow({
+                    content: `
+                        <div style="font-family: inherit; font-size: 12px; padding: 4px; max-width: 260px;">
+                            <strong style="color: #0f766e; font-size: 13px;">${m.name}</strong><br>
+                            <span style="color: #64748b; font-weight: 600;">${m.type}</span>
+                            <p style="margin: 4px 0;">${m.address}</p>
+                            <p style="margin: 2px 0;"><strong>Phone:</strong> ${m.phone}</p>
+                            <p style="margin: 2px 0;"><strong>Timings:</strong> ${m.timings}</p>
+                            <div style="margin-top: 8px;">
+                                <a href="https://www.google.com/maps/dir/?api=1&destination=${m.lat},${m.lng}" target="_blank" 
+                                   style="display: inline-block; background: #0f766e; color: white; padding: 4px 8px; border-radius: 6px; text-decoration: none; font-weight: bold; font-size: 11px;">
+                                    Get Directions ↗
+                                </a>
+                            </div>
+                        </div>
+                    `
+                });
+
+                marker.addListener('click', () => {
+                    infoWindow.open(googleMap, marker);
+                });
+            });
+
+        } catch (e) {
+            console.error('Google Maps init error, using Leaflet fallback:', e);
+            initLeafletMap(defaultLat, defaultLng);
+        }
+    }
+
+    function initLeafletMap(lat, lng) {
+        if (leafletMap) return;
+        const container = document.getElementById('mapContainer');
+        container.innerHTML = '';
+
+        leafletMap = L.map('mapContainer').setView([lat, lng], 11);
+
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '© OpenStreetMap contributors | Swasthya Setu Healthcare'
+        }).addTo(leafletMap);
+
+        dbMarkers.forEach(m => {
+            const popupContent = `
+                <div style="font-family: inherit; font-size: 12px; padding: 4px;">
+                    <strong style="color: #0f766e; font-size: 13px;">${m.name}</strong><br>
+                    <span style="color: #64748b; font-weight: 600;">${m.type}</span><br>
+                    <p style="margin: 4px 0;">${m.address}</p>
+                    <p style="margin: 2px 0;"><strong>Phone:</strong> ${m.phone}</p>
+                    <p style="margin: 2px 0;"><strong>Timings:</strong> ${m.timings}</p>
+                    <a href="https://www.google.com/maps/dir/?api=1&destination=${m.lat},${m.lng}" target="_blank" 
+                       style="display: inline-block; margin-top: 6px; background: #0f766e; color: white; padding: 4px 8px; border-radius: 6px; text-decoration: none; font-size: 11px;">
+                        Navigate in Google Maps ↗
+                    </a>
+                </div>
+            `;
+            L.marker([m.lat, m.lng]).addTo(leafletMap).bindPopup(popupContent);
+        });
+    }
+
+    // Live Geolocation and Real-Life Medicine / Pharmacy Search
+    function detectLiveGPSLocation() {
+        const toast = document.getElementById('gpsStatusToast');
+        const text = document.getElementById('gpsStatusText');
+        toast.classList.remove('hidden');
+        text.innerText = 'Detecting your live GPS coordinates...';
+
+        if (!navigator.geolocation) {
+            alert('Geolocation is not supported by your browser.');
+            toast.classList.add('hidden');
+            return;
+        }
+
+        navigator.geolocation.getCurrentPosition(
+            (pos) => {
+                const lat = pos.coords.latitude;
+                const lng = pos.coords.longitude;
+                currentUserLat = lat;
+                currentUserLng = lng;
+
+                text.innerText = `GPS Located: ${lat.toFixed(4)}, ${lng.toFixed(4)}. Searching real-life nearby pharmacies...`;
+
+                // Update direct Google Maps links with live coordinates
+                document.getElementById('btnGmapsJanAushadhi').href = `https://www.google.com/maps/search/Jan+Aushadhi+Kendra+pharmacy/@${lat},${lng},14z`;
+                document.getElementById('btnGmaps24hChemist').href = `https://www.google.com/maps/search/24+hour+medical+store+chemist/@${lat},${lng},14z`;
+                document.getElementById('btnGmapsCivilHospital').href = `https://www.google.com/maps/search/Government+Civil+Hospital+PHC/@${lat},${lng},14z`;
+
+                // Center Map on User
+                if (googleMap) {
+                    const userPos = new google.maps.LatLng(lat, lng);
+                    googleMap.setCenter(userPos);
+                    googleMap.setZoom(14);
+
+                    if (userMarker) userMarker.setMap(null);
+                    userMarker = new google.maps.Marker({
+                        position: userPos,
+                        map: googleMap,
+                        title: "Your Current Location",
+                        icon: {
+                            path: google.maps.SymbolPath.CIRCLE,
+                            scale: 9,
+                            fillColor: "#0284c7",
+                            fillOpacity: 1,
+                            strokeColor: "#ffffff",
+                            strokeWeight: 3
+                        }
+                    });
+
+                    // Search real-life nearby pharmacies with Google Places Service
+                    searchNearbyPharmaciesGoogle(userPos);
+                } else if (leafletMap) {
+                    leafletMap.setView([lat, lng], 13);
+                    L.circleMarker([lat, lng], {
+                        radius: 10,
+                        fillColor: "#0284c7",
+                        color: "#ffffff",
+                        weight: 3,
+                        opacity: 1,
+                        fillOpacity: 0.9
+                    }).addTo(leafletMap).bindPopup("<strong>You are here</strong>").openPopup();
+                }
+
+                setTimeout(() => toast.classList.add('hidden'), 4000);
+            },
+            (err) => {
+                console.error(err);
+                text.innerText = 'GPS access denied or timed out. Default coordinates active.';
+                setTimeout(() => toast.classList.add('hidden'), 3000);
+            },
+            { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
+        );
+    }
+
+    function searchNearbyPharmaciesGoogle(latLng) {
+        if (!google.maps.places) return;
+
+        const service = new google.maps.places.PlacesService(googleMap);
+        const request = {
+            location: latLng,
+            radius: '5000', // 5km search
+            type: ['pharmacy'],
+            keyword: 'pharmacy medical store Jan Aushadhi'
+        };
+
+        service.nearbySearch(request, (results, status) => {
+            if (status === google.maps.places.PlacesServiceStatus.OK && results) {
+                renderLivePlaces(results);
+            }
+        });
+    }
+
+    function renderLivePlaces(places) {
+        const container = document.getElementById('livePlacesContainer');
+        const grid = document.getElementById('livePlacesGrid');
+        grid.innerHTML = '';
+        container.classList.remove('hidden');
+
+        places.slice(0, 9).forEach(p => {
+            const lat = p.geometry.location.lat();
+            const lng = p.geometry.location.lng();
+            const isOpen = p.opening_hours && p.opening_hours.isOpen ? p.opening_hours.isOpen() : null;
+
+            // Add marker on Google Map for found pharmacy
+            new google.maps.Marker({
+                position: p.geometry.location,
+                map: googleMap,
+                title: p.name,
+                icon: 'https://maps.google.com/mapfiles/ms/icons/blue-dot.png'
+            });
+
+            const card = document.createElement('div');
+            card.className = 'p-4 rounded-2xl border border-slate-200 bg-slate-50 flex flex-col justify-between';
+            card.innerHTML = `
+                <div>
+                    <div class="flex justify-between items-start">
+                        <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-teal-100 text-teal-800 uppercase">
+                            Nearby Chemist
+                        </span>
+                        ${isOpen !== null ? (isOpen ? '<span class="text-[10px] font-bold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded">Open Now</span>' : '<span class="text-[10px] font-bold text-slate-500 bg-slate-200 px-2 py-0.5 rounded">Closed</span>') : ''}
+                    </div>
+                    <h4 class="text-sm font-bold text-slate-900 mt-2">${p.name}</h4>
+                    <p class="text-xs text-slate-500 mt-1 line-clamp-2">${p.vicinity || 'Local Medical Store'}</p>
+                    ${p.rating ? `<p class="text-xs text-amber-600 font-bold mt-1"><i class="fa-solid fa-star text-xs mr-1"></i>${p.rating} / 5 (${p.user_ratings_total || 0} reviews)</p>` : ''}
+                </div>
+                <div class="mt-4 pt-3 border-t border-slate-200 flex justify-between items-center text-xs">
+                    <a href="https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}" target="_blank" 
+                       class="text-teal-700 font-bold hover:underline flex items-center">
+                        <i class="fa-solid fa-diamond-turn-right mr-1"></i> Directions
+                    </a>
+                    <a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(p.name)}&query_place_id=${p.place_id}" target="_blank" 
+                       class="text-slate-500 hover:text-slate-800">
+                        View Details ↗
+                    </a>
+                </div>
+            `;
+            grid.appendChild(card);
+        });
+    }
+</script>
+{% endblock %}
