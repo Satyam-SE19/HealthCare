@@ -1,0 +1,53 @@
+# ── Django ────────────────────────────────────────────────────────────────────
+*.pyc
+__pycache__/
+*.pyo
+*.pyd
+.Python
+
+# ── Database (never commit SQLite to GitHub) ──────────────────────────────────
+db.sqlite3
+*.sqlite3
+*.db
+
+# ── Environment (NEVER push .env — it has secret keys) ───────────────────────
+.env
+*.env
+.env.local
+.env.production
+
+# ── Media uploads (user files — stored in cloud on production) ────────────────
+media/
+
+# ── Collected static (generated during build) ────────────────────────────────
+staticfiles/
+
+# ── Python virtual environments ───────────────────────────────────────────────
+venv/
+.venv/
+env/
+ENV/
+.virtualenv/
+
+# ── IDE & editor ─────────────────────────────────────────────────────────────
+.vscode/
+.idea/
+*.sublime-project
+*.sublime-workspace
+
+# ── OS files ─────────────────────────────────────────────────────────────────
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ── Vercel ───────────────────────────────────────────────────────────────────
+.vercel/
+
+# ── Logs ─────────────────────────────────────────────────────────────────────
+*.log
+logs/
+
+# ── Pytest / coverage ────────────────────────────────────────────────────────
+.pytest_cache/
+htmlcov/
+.coverage
